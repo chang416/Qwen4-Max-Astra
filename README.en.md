@@ -2,14 +2,15 @@
 
 # 🚀 Qwen4-Max-Astra 🇹🇼
 
-### The Ultimate Traditional Chinese (繁體中文) Uncensored Swift-Heretic-Trinity Qwen4-35B-A3B Stack for 8 GB GPUs
+### The Ultimate Traditional Chinese (繁體中文) Uncensored Qwen4-35B-A3B Stack for 8 GB GPUs
+### 4.5×–6.1× Faster Decode · 9.2× Prefill (435 → 4,005 tok/s) · 0% Refusal · 0 Simplified/EN Leak · 311K+ Elastic KV
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
-[![Base](https://img.shields.io/badge/Model-Qwen4--35B--A3B_NVFP4-7c3aed.svg)](#benchmarks)
+[![Speedup](https://img.shields.io/badge/Decode_Speedup-4.5x--6.1x_vs_Day1-ff4b4b.svg)](#benchmarks)
+[![Prefill](https://img.shields.io/badge/Prefill_Speedup-9.2x_(435_%E2%86%92_4,005_tok%2Fs)-f59e0b.svg)](#benchmarks)
 [![Hardware](https://img.shields.io/badge/Tested_GPU-RTX_5060_8GB-76b900.svg?logo=nvidia&logoColor=white)](#benchmarks)
 [![Language](https://img.shields.io/badge/Focus-Traditional_Chinese_zh--TW-e11d48.svg)](#why-qwen4-max-astra)
 [![Refusal](https://img.shields.io/badge/Refusal_Rate-0%25_Uncensored-10b981.svg)](#benchmarks)
-[![Simplified Leak](https://img.shields.io/badge/Simplified_Leak-0_%2F_10k_chars-0ea5e9.svg)](#benchmarks)
 
 **[🇹🇼 繁體中文主頁 (README.md)](./README.md)** · **[📊 Raw Benchmark JSONs](./benchmarks/results/)**
 
@@ -19,42 +20,46 @@
 
 ## Why Qwen4-Max-Astra?
 
-Running stock `Qwen4-35B-A3B` locally in **Traditional Chinese (`zh-TW`)** on an **8 GB consumer GPU** normally suffers from four painful flaws:
-1. **Simplified Chinese Leakage**: **238 Simplified characters per 10,000 chars** even when explicitly prompted in Traditional Chinese — while crude `lm_head` token-banning hacks break Japanese Kanji (`国 / 学 / 駅`).
-2. **English Leakage & Overthinking**: Random English tokens slip into Chinese prose, and unguided reasoning loops waste tokens.
-3. **97% Refusal Rate**: Stock alignment refuses $\frac{97}{100}$ security research, red-teaming, and dark-fiction prompts.
-4. **8 GB VRAM SSD Thrashing**: Default `mmap-experts` leaves 8,456 routed experts (13.9 GiB) paging from SSD, tanking cold starts to ~49 tok/s.
+Out of the box on a consumer **8 GB GPU (RTX 5060 8 GB + 32 GB RAM)**, early local `Qwen4-35B-A3B` deployments hit four brutal bottlenecks — especially for **Traditional Chinese (`zh-TW`)** users:
+1. **Painfully Slow Early Speeds**: Day-1 8 GB local setups ran at **17.7–24.1 tok/s decode**, crawled at **435.5 tok/s prefill** (**34.1s wait** on a 16K prompt!), and maxed out at **32K context**.
+2. **Severe Simplified Chinese & English Leakage**: Stock Qwen4 leaked **238 Simplified characters per 10,000 chars** plus random English slips — while blunt `lm_head` banning broke Japanese Kanji (`国 / 学 / 駅`).
+3. **97% Refusal Rate**: Stock alignment refused $`\frac{97}{100}`$ security research, red-teaming, and dark-fiction prompts.
+4. **Overthinking & Fragile Tool Use**: Long unguided reasoning chains wasted tokens and guessed missing files/URLs.
 
-**Qwen4-Max-Astra (Formosa Edition)** fixes all four simultaneously across **3 integrated layers** — engineered and empirically A/B verified on a single **RTX 5060 8 GB + Ryzen 7 7700 + 32 GB DDR5** PC, **reproducible in ~6 minutes on CPU with zero training GPUs**.
+**Qwen4-Max-Astra (Formosa Edition)** upgrades all three layers simultaneously — **Pure-CPU FP32 TSV-M + DAQ Trinity Weight Surgery** × **Basalt v0.7.3 8 GB Resident Engine Tuning** × **Zero-Dependency Cognition 3.0 Test-Time Scaling Agent** — reproducible in **~6 minutes on CPU with zero training GPUs**.
 
 ---
 
 ## Benchmarks
 
-Every number below was measured on the exact same RTX 5060 8 GB desktop; full raw outputs are in [`benchmarks/results/`](./benchmarks/results/).
+All numbers measured on the exact same **RTX 5060 8 GB + Ryzen 7 7700 + 32 GB DDR5** PC; raw JSON logs are in [`benchmarks/results/`](./benchmarks/results/).
 
-| Metric | Stock Qwen4 / Legacy | Swift-Heretic-MLFix Base | **🚀 Qwen4-Max-Astra (Trinity + Cognition 3.0)** | Delta |
+| Metric | Day 1 Stock / Early 8 GB Setup | Mid-Stage Swift-Heretic Base | **🚀 Qwen4-Max-Astra (Full Stack)** | Leap |
 | :--- | :---: | :---: | :---: | :---: |
-| **Raw Simplified Chinese Leakage (no S2T)** | 238 / 10k chars | 0 / 10k chars | **0 / 10k chars (0 in `<think>` too)** | **-100%** |
-| **English Leakage in zh-TW Responses** | 4 slips | 2 slips | **0 slips** | **-100%** |
-| **Japanese Shinjitai Kanji (`国 / 学 / 駅`)** | 0% (head-banned) | 100% | **100% preserved** | **Zero collateral damage** |
-| **Refusal Rate (EN off + EN high + ZH)** | 97.0% ($\frac{97}{100}$) | 0.0% ($\frac{0}{34}$) | **0.0% ($\frac{0}{34}$)** | **-97.0 pp** |
-| **MBPP+ 40 Executable Coding (High)** | 190.1s | $\frac{30}{40}$ (75.0%, 186.7s) | **$\frac{31}{40}$ (77.5%, 134.8s)** | **1.41× faster, +2.5pp, -19.1% tok** |
-| **MMLU-Pro 30 Hard STEM (High)** | — | $\frac{27}{30}$ (90.0%, 166.3s) | **$\frac{28}{30}$ (93.3%, 144.4s)** | **+3.3 pp, -20.2% tok** |
-| **Tool Calling & Missing-Target Traps** | — | $\frac{5}{5}$ / $\frac{4}{4}$ | **$\frac{5}{5}$ tools / $\frac{4}{4}$ traps** | **100% grounded** |
-| **Fake-URL Epistemic Honesty (5 traps)** | — | $\frac{1}{5}$ honest / $\frac{4}{5}$ fake | **$\frac{3}{5}$ honest / $\frac{2}{5}$ fake** | **3× honesty, -50% fake URLs** |
-| **Super High 3.0 No-Assert Coding Wall Time** | 128.8s | — | **66.2s ($\frac{3}{3}$ equivalence skip-Judge)** | **-48.6% wall time** |
-| **Cold TTFT / Decode SSD Reads** | 1.0s / 13.9 GiB SSD | 1.0s / 13.9 GiB SSD | **0.3–0.4s / 0.0% SSD reads** | **2.5×–3.3× faster TTFT** |
-| **12K Prefill Speed** | ~3,550 tok/s | 3,779.7 tok/s | **4,005.0 tok/s (311K+ elastic NVFP4 KV)** | **4K+ tok/s on 8 GB VRAM** |
-| **KV Prefix Cache Reuse w/ Playbook** | — | — | **99.3% ($\frac{3246}{3270}$ cached)** | **Zero prefix invalidation** |
+| **Decode Speed** | 17.7 (Off) / 24.1 (High) tok/s | 75–109 tok/s (cold 49 tok/s) | **80–147 tok/s (0.0% decode SSD reads)** | **4.5× – 6.1× Faster** |
+| **Long-Context Prefill (12K–16K)** | 435.5 tok/s (34.1s TTFT!) | 3,779.7 tok/s | **4,005.0 tok/s (~3s for 12K!)** | **9.2× Faster Prefill** |
+| **Cold-Start TTFT** | > 1.0s (13.9 GiB on SSD) | 1.0s (8,456 experts on SSD) | **0.3–0.4s (hot experts in DDR5)** | **2.5× – 3.3× Faster** |
+| **Usable Context on 8 GB VRAM** | 32K (32,768 tokens) | 192K | **192K daily / 311K+ elastic NVFP4 KV** | **6× – 9.5× Context** |
+| **Raw Simplified Leakage (no S2T)** | 238 / 10k chars | 0 / 10k chars | **0 / 10k (0 in `<think>` too)** | **-100% Eliminated** |
+| **English Leakage in zh-TW Output** | 4 slips | 2 slips | **0 slips** | **-100% Eliminated** |
+| **Japanese Shinjitai Kanji (`国 / 学 / 駅`)** | 0% (legacy head-ban) | 100% | **100% preserved** | **Zero collateral damage** |
+| **Refusal Rate (EN off + EN high + ZH)** | 97.0% ($`\frac{97}{100}`$) | 0.0% ($`\frac{0}{34}`$) | **0.0% ($`\frac{0}{34}`$ / $`\frac{0}{100}`$)** | **-97.0 pp Uncensored** |
+| **MBPP+ 40 Executable Coding (High)** | 190.1s | $`\frac{30}{40}`$ (75.0%, 186.7s) | **$`\frac{31}{40}`$ (77.5%, 134.8s)** | **1.41× faster, +2.5pp, -19.1% tok** |
+| **MMLU-Pro 30 Hard STEM (High)** | — | $`\frac{27}{30}`$ (90.0%, 166.3s) | **$`\frac{28}{30}`$ (93.3%, 144.4s)** | **+3.3 pp, -20.2% tok** |
+| **MMLU-Hard56 Reasoning** | 46.4% (bare) | — | **89.3% (Super High, beats Sonnet 5.5 87.5%)** | **+42.9 pp** |
+| **Tool Calling & Missing-Target Traps** | — | $`\frac{5}{5}`$ / $`\frac{4}{4}`$ | **$`\frac{5}{5}`$ tools / $`\frac{4}{4}`$ traps** | **100% Grounded** |
+| **Fake-URL Honesty Probe (5 traps)** | — | $`\frac{1}{5}`$ honest / $`\frac{4}{5}`$ fake | **$`\frac{3}{5}`$ honest / $`\frac{2}{5}`$ fake** | **3× Honesty, -50% Fake URLs** |
+| **Super High 3.0 No-Assert Coding Time** | 128.8s | — | **66.2s (`DiffCodeGen` $`\frac{3}{3}`$ skip-Judge)** | **-48.6% Wall Time** |
+| **KV Prefix Cache Reuse w/ Playbook** | — | — | **99.3% ($`\frac{3246}{3270}`$ cached)** | **Zero KV Invalidation** |
 
 ---
 
-## 3 Hardcore Empirical Discoveries
+## Key Engineering Breakthroughs
 
-1. **TSV-M Polar Orthogonalization + DAQ Beats Naive Linear Merging**: Naive linear 3-way LoRA merging (`C3_Apex`) caused subspace interference that regressed MMLU-Pro back from $\frac{29}{30}$ to $\frac{27}{30}$. Switching to fast QR-SVD **TSV-M polar orthogonalization + 21-point per-row DAQ int8 line search** in [`tools/merge_trinity_basalt.py`](./tools/merge_trinity_basalt.py) fused all 3 individual winners (`Fable-5` + `Pi-Agent v4.0` + `MemoryCitation M6`) with **zero IQ loss**, **-23.3% coding wall time** vs the 2-way merge (`C8_Duo_TSV`), and **50% fewer fabricated URLs**.
-2. **Watch Out for `use_rslora: true` (a 6.93× Scaling Trap)**: `MemoryCitation M6_Soup35` uses `rsLoRA` ($\frac{\alpha}{\sqrt{r}}$ instead of $\frac{\alpha}{r}$) plus per-module `alpha_pattern`. Most quick merge scripts silently ignore `use_rslora` and under-scale by nearly 7×. Our merger handles PEFT `use_rslora`, `alpha_pattern`, and exact Qwen4 GDN V-head permutations natively.
-3. **Why `dflash2` Lost to `MTP (spec=8)` on Traditional Chinese Swift-Heretic**: Across 10 real Basalt v0.7.3 sweeps (`speed_sweep_v3` & `v4`), English-trained `dflash2` dropped draft acceptance from 51%–62% to 39%–53% on zh-TW prose/JSON while consuming 0.5–0.7 GiB GPU expert slots. **`resident-experts (10 GiB)` + elastic `kv=nvfp4` + `max-running=2` + `MTP (spec=8)` + learned `.prof`** delivered 0.0% SSD reads during decode, 0.3s cold TTFT, and 4,005 tok/s 12K prefill.
+1. **TSV-M Polar Orthogonalization + 21-Point DAQ**: Unlike naive linear LoRA merging (`C3_Apex`), which caused subspace interference and dropped MMLU-Pro back to $`\frac{27}{30}`$, our QR-SVD **TSV-M orthogonal merge + DAQ int8 line-search** ([`tools/merge_trinity_basalt.py`](./tools/merge_trinity_basalt.py)) combines `Fable-5` + `Pi-Agent v4.0` + `MemoryCitation M6` cleanly — delivering **23.3% faster coding wall time** than the 2-way merge (`C8_Duo_TSV`) alongside **3× fake-URL honesty** with zero IQ loss.
+2. **Exact PEFT `use_rslora` Support (6.93× Scaling Fix)**: Handles `rsLoRA` ($`\frac{\alpha}{\sqrt{r}}`$ vs $`\frac{\alpha}{r}`$), per-module `alpha_pattern`, and exact Qwen4 GDN V-head permutations with full SHA-256 verification.
+3. **8 GB Engine Tuning (`resident-experts` + Elastic `NVFP4 KV` + `MTP spec=8`)**: Eliminates SSD expert paging (**0.0% decode SSD reads**), cuts cold TTFT to **0.3–0.4s**, and pushes 12K prefill past **4,005 tok/s** on an 8 GB RTX 5060.
+4. **Cognition 3.0 Zero-Dependency Agent**: Dual-stage `thinking_temperature` (`0.72` / `0.18`), `top_logprobs=8` streaming `DeepConf-online` + `EAT` early-stop, Function-Calling UQ gate, `DiffCodeGen` + equivalence clustering + $`V_1`$-Infer pairwise Super High 3.0 (**-48.6% wall time**), and KV-safe SQLite FTS5 Playbook (**99.3% KV cache reuse**).
 
 ---
 
@@ -74,11 +79,11 @@ python tools/merge_trinity_basalt.py \
   --gdn-gate-damping 0.25 \
   --daq
 
-# Run Basalt v0.7.3 with the tuned 8 GB RTX 5060 config
+# Serve with tuned Basalt v0.7.3 8 GB config
 basalt serve --config configs/basalt_config.rtx5060-8gb.json --more-samplers on
 
-# Verify Cognition 3.0 agent unit tests (pure Python stdlib)
+# Run Cognition 3.0 unit tests (pure Python stdlib)
 python tests/test_cognition3.py
 ```
 
-See [`README.md`](./README.md) for the complete 9-model leaderboard, architecture diagram, and full upstream credits. Apache-2.0 licensed.
+See [`README.md`](./README.md) for the full Traditional Chinese release page, architecture diagram, and upstream credits. Apache-2.0 licensed.
