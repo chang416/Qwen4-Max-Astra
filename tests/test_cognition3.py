@@ -5,7 +5,7 @@ import importlib.util, math, os, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AGENT_PATH = ROOT / "agent" / "formosa_acp_agent.py"
+AGENT_PATH = ROOT / "agent" / "qwen4_max_astra_agent.py"
 spec = importlib.util.spec_from_file_location("strata_acp_agent", str(AGENT_PATH))
 a = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
