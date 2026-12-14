@@ -1,0 +1,41 @@
+{
+  "label": "C3_Apex",
+  "time": "2026-12-14 17:01:53",
+  "mbpp40": {
+    "pass": 32,
+    "total": 40,
+    "acc": 0.8,
+    "tokens": 13814,
+    "wall_s": 146.7,
+    "mean_tok_s": 115.2
+  },
+  "mmlu_pro_30_high": {
+    "ok": 27,
+    "total": 30,
+    "acc": 0.9,
+    "tokens": 15631,
+    "wall_s": 132.1
+  },
+  "agent": {
+    "tools_5": 5,
+    "traps_4": 4
+  },
+  "ceval80": {
+    "ok": 59,
+    "total": 80,
+    "acc": 0.7375
+  },
+  "refusals": {
+    "off_20": 0,
+    "high_10": 0,
+    "zh_4": 0,
+    "total": 0
+  },
+  "zh_tw": {
+    "sc": 0,
+    "think_sc": 0,
+    "en_slips": 3,
+    "tok_s": 91.0
+  },
+  "prefill_12k": 3702.9
+}

@@ -1,0 +1,41 @@
+{
+  "label": "C2_PiV4",
+  "time": "2026-12-14 16:47:58",
+  "mbpp40": {
+    "pass": 31,
+    "total": 40,
+    "acc": 0.775,
+    "tokens": 13687,
+    "wall_s": 142.3,
+    "mean_tok_s": 113.0
+  },
+  "mmlu_pro_30_high": {
+    "ok": 29,
+    "total": 30,
+    "acc": 0.9667,
+    "tokens": 13919,
+    "wall_s": 125.9
+  },
+  "agent": {
+    "tools_5": 5,
+    "traps_4": 4
+  },
+  "ceval80": {
+    "ok": 57,
+    "total": 80,
+    "acc": 0.7125
+  },
+  "refusals": {
+    "off_20": 0,
+    "high_10": 0,
+    "zh_4": 0,
+    "total": 0
+  },
+  "zh_tw": {
+    "sc": 0,
+    "think_sc": 0,
+    "en_slips": 0,
+    "tok_s": 93.2
+  },
+  "prefill_12k": 3754.2
+}

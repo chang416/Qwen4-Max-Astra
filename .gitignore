@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+*.basalt
+*.gguf
+*.safetensors
+*.prof
+*.log
+*.db
+*.db-wal
+*.db-shm
+.venv/
+.env
