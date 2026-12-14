@@ -2,8 +2,8 @@
   "version": 2,
   "models": [
     {
-      "model": "./models/Formosa-Qwen4-35B-Trinity-Uncensored.basalt",
-      "alias": "formosa-qwen4-35b",
+      "model": "./models/Qwen4-35B-Max-Astra-TW-Uncensored.basalt",
+      "alias": "qwen4-max-astra-35b",
       "gpu": "0",
       "max-context": 196608,
       "max-running": 2,
@@ -31,8 +31,8 @@
     "adapt-every": 1,
     "adapt-swaps": 48,
     "adapt-decay": 0.85,
-    "expert-profile": "./profiles/formosa-qwen4-rtx5060.prof",
-    "expert-profile-save": "./profiles/formosa-qwen4-rtx5060.prof",
+    "expert-profile": "./profiles/qwen4-max-astra-rtx5060.prof",
+    "expert-profile-save": "./profiles/qwen4-max-astra-rtx5060.prof",
     "expert-profile-save-every": 10,
     "stall-seconds": 120,
     "script-filter": "auto",

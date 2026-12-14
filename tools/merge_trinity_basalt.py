@@ -1,4 +1,4 @@
-# Formosa-Qwen4 — Pure-CPU FP32 TSV-M + DAQ LoRA-to-Basalt Merger
+# Qwen4-Max-Astra (Formosa Edition) — Pure-CPU FP32 TSV-M + DAQ LoRA-to-Basalt Merger
 """Surgically fuse multiple pure-Dense LoRA adapters (Safetensors or GGUF) in FP32 into a
 Basalt v2 (.basalt) Qwen4-35B-A3B pack without touching NVFP4 routed experts or head_i8.
 
@@ -14,11 +14,11 @@ Features:
   - `--daq`: 21-point Delta-Aware per-row int8 scale line-search preserving base MSE & delta cosine direction.
   - Single-pass FP32 merge from base pack (zero chained int8 drift) + full SHA-256 section verification.
 
-Example (reproducing Formosa-Qwen4-35B-Trinity-Uncensored.basalt):
+Example (reproducing Qwen4-35B-Max-Astra-TW-Uncensored.basalt):
   python tools/merge_trinity_basalt.py \
       --basalt-tools-dir /path/to/basalt/src/tools \
       --base Swift-Qwen4-35B-A3B-Heretic-NVFP4-Multilingual-Fix.basalt \
-      --out Formosa-Qwen4-35B-Trinity-Uncensored.basalt \
+      --out Qwen4-35B-Max-Astra-TW-Uncensored.basalt \
       --lora loras/fable5_adapter.safetensors:1.0 \
       --lora loras/pi_v4_adapter.safetensors:0.5 \
       --lora loras/memcit_m6_adapter.safetensors:0.45 \
@@ -340,7 +340,7 @@ def edge_layer_mult(layer_idx: int) -> float:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Formosa-Qwen4 FP32 TSV-M + DAQ LoRA-to-Basalt Merger")
+    ap = argparse.ArgumentParser(description="Qwen4-Max-Astra FP32 TSV-M + DAQ LoRA-to-Basalt Merger")
     ap.add_argument("--basalt-tools-dir", required=True, type=Path, help="Path to Basalt repo's src/tools directory")
     ap.add_argument("--base", required=True, type=Path, help="Base .basalt model file (never modified in place)")
     ap.add_argument("--out", type=Path, help="Output .basalt model path")

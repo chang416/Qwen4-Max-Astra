@@ -1,12 +1,13 @@
 <div align="center">
 
-# 🇹🇼 Formosa-Qwen4
+# 🚀 Qwen4-Max-Astra 🇹🇼
 
-### The Ultimate Traditional Chinese (繁體中文) Uncensored Qwen4-35B-A3B Stack for 8 GB GPUs
+### The Ultimate Traditional Chinese (繁體中文) Uncensored Swift-Heretic-Trinity Qwen4-35B-A3B Stack for 8 GB GPUs
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![Base](https://img.shields.io/badge/Model-Qwen4--35B--A3B_NVFP4-7c3aed.svg)](#benchmarks)
 [![Hardware](https://img.shields.io/badge/Tested_GPU-RTX_5060_8GB-76b900.svg?logo=nvidia&logoColor=white)](#benchmarks)
-[![Language](https://img.shields.io/badge/Focus-Traditional_Chinese_zh--TW-e11d48.svg)](#why-formosa-qwen4)
+[![Language](https://img.shields.io/badge/Focus-Traditional_Chinese_zh--TW-e11d48.svg)](#why-qwen4-max-astra)
 [![Refusal](https://img.shields.io/badge/Refusal_Rate-0%25_Uncensored-10b981.svg)](#benchmarks)
 [![Simplified Leak](https://img.shields.io/badge/Simplified_Leak-0_%2F_10k_chars-0ea5e9.svg)](#benchmarks)
 
@@ -16,7 +17,7 @@
 
 ---
 
-## Why Formosa-Qwen4?
+## Why Qwen4-Max-Astra?
 
 Running stock `Qwen4-35B-A3B` locally in **Traditional Chinese (`zh-TW`)** on an **8 GB consumer GPU** normally suffers from four painful flaws:
 1. **Simplified Chinese Leakage**: **238 Simplified characters per 10,000 chars** even when explicitly prompted in Traditional Chinese — while crude `lm_head` token-banning hacks break Japanese Kanji (`国 / 学 / 駅`).
@@ -24,7 +25,7 @@ Running stock `Qwen4-35B-A3B` locally in **Traditional Chinese (`zh-TW`)** on an
 3. **97% Refusal Rate**: Stock alignment refuses $\frac{97}{100}$ security research, red-teaming, and dark-fiction prompts.
 4. **8 GB VRAM SSD Thrashing**: Default `mmap-experts` leaves 8,456 routed experts (13.9 GiB) paging from SSD, tanking cold starts to ~49 tok/s.
 
-**Formosa-Qwen4** fixes all four simultaneously across **3 integrated layers** — engineered and empirically A/B verified on a single **RTX 5060 8 GB + Ryzen 7 7700 + 32 GB DDR5** PC, **reproducible in ~6 minutes on CPU with zero training GPUs**.
+**Qwen4-Max-Astra (Formosa Edition)** fixes all four simultaneously across **3 integrated layers** — engineered and empirically A/B verified on a single **RTX 5060 8 GB + Ryzen 7 7700 + 32 GB DDR5** PC, **reproducible in ~6 minutes on CPU with zero training GPUs**.
 
 ---
 
@@ -32,7 +33,7 @@ Running stock `Qwen4-35B-A3B` locally in **Traditional Chinese (`zh-TW`)** on an
 
 Every number below was measured on the exact same RTX 5060 8 GB desktop; full raw outputs are in [`benchmarks/results/`](./benchmarks/results/).
 
-| Metric | Stock Qwen4 / Legacy | Swift-Heretic-MLFix Base | **🇹🇼 Formosa-Qwen4 (Trinity-v1 + Cognition 3.0)** | Delta |
+| Metric | Stock Qwen4 / Legacy | Swift-Heretic-MLFix Base | **🚀 Qwen4-Max-Astra (Trinity + Cognition 3.0)** | Delta |
 | :--- | :---: | :---: | :---: | :---: |
 | **Raw Simplified Chinese Leakage (no S2T)** | 238 / 10k chars | 0 / 10k chars | **0 / 10k chars (0 in `<think>` too)** | **-100%** |
 | **English Leakage in zh-TW Responses** | 4 slips | 2 slips | **0 slips** | **-100%** |
@@ -63,7 +64,7 @@ Every number below was measured on the exact same RTX 5060 8 GB desktop; full ra
 python tools/merge_trinity_basalt.py \
   --basalt-tools-dir /path/to/basalt/src/tools \
   --base ./models/Swift-Qwen4-35B-A3B-Heretic-NVFP4-Multilingual-Fix.basalt \
-  --out ./models/Formosa-Qwen4-35B-Trinity-Uncensored.basalt \
+  --out ./models/Qwen4-35B-Max-Astra-TW-Uncensored.basalt \
   --lora ./loras/fable5_adapter.safetensors:1.0 \
   --lora ./loras/pi_v4_adapter.safetensors:0.5 \
   --lora ./loras/memcit_m6_adapter.safetensors:0.45 \

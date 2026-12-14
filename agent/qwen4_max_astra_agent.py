@@ -55,7 +55,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-AGENT_NAME = "formosa-qwen4-acp"
+AGENT_NAME = "qwen4-max-astra-acp"
 AGENT_VERSION = "3.0.0"
 IS_WIN = os.name == "nt"
 
@@ -4912,7 +4912,7 @@ class AcpAgentServer:
     def handle_initialize(self, req_id: Any) -> None:
         self.transport.respond(req_id, {
             "protocolVersion": 1,
-            "agentInfo": {"name": AGENT_NAME, "title": "Formosa Qwen4 (Local)", "version": AGENT_VERSION},
+            "agentInfo": {"name": AGENT_NAME, "title": "Qwen4-Max-Astra (Local)", "version": AGENT_VERSION},
             "agentCapabilities": {
                 "loadSession": False,
                 "promptCapabilities": {"image": True, "audio": False, "embeddedContext": True},
