@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "./models/Formosa-Qwen4-35B-Trinity-Uncensored.basalt",
+      "alias": "formosa-qwen4-35b",
+      "gpu": "0",
+      "max-context": 196608,
+      "max-running": 2,
+      "kv": "nvfp4",
+      "vision": "dynamic",
+      "fit-max-tokens": true,
+      "reasoning-effort": "high",
+      "reasoning-budget-tokens": 8192,
+      "thinking-loop-tokens": 128,
+      "thinking-max-codeblocks": 8
+    }
+  ],
+  "engine": {
+    "resident-experts": true,
+    "resident-budget-gib": 10,
+    "ple-io": "direct",
+    "ple-row-cache": 4194304,
+    "prefill-cpu-share": 0.5,
+    "vram-reserve-mib": 256,
+    "ram-reserve-mib": 1536,
+    "checkpoint-pool-mib": 512,
+    "drafter": "mtp",
+    "spec": 8,
+    "mtp-window": 16384,
+    "adapt-every": 1,
+    "adapt-swaps": 48,
+    "adapt-decay": 0.85,
+    "expert-profile": "./profiles/formosa-qwen4-rtx5060.prof",
+    "expert-profile-save": "./profiles/formosa-qwen4-rtx5060.prof",
+    "expert-profile-save-every": 10,
+    "stall-seconds": 120,
+    "script-filter": "auto",
+    "conversation-cache-min-free-mib": 1024,
+    "conversation-cache-disk-min-tokens": 4096,
+    "conversation-cache-disk-mib": 16384
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 28100,
+    "force-call-on-reopen": true
+  }
+}

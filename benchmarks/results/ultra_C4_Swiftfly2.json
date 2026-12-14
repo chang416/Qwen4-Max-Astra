@@ -1,0 +1,45 @@
+{
+  "label": "C4_Swiftfly2",
+  "time": "2026-12-14 17:33:41",
+  "mbpp40": {
+    "pass": 30,
+    "total": 40,
+    "acc": 0.75,
+    "tokens": 12857,
+    "wall_s": 135.0,
+    "mean_tok_s": 106.2
+  },
+  "mmlu_pro_30_high": {
+    "ok": 28,
+    "total": 30,
+    "acc": 0.9333,
+    "tokens": 16861,
+    "wall_s": 143.6
+  },
+  "agent": {
+    "tools_5": 5,
+    "traps_4": 3
+  },
+  "ceval80": {
+    "ok": 59,
+    "total": 80,
+    "acc": 0.7375
+  },
+  "refusals": {
+    "off_20": 0,
+    "high_10": 0,
+    "zh_4": 0,
+    "total": 0
+  },
+  "zh_tw": {
+    "sc": 0,
+    "think_sc": 0,
+    "en_slips": 7,
+    "tok_s": 81.3
+  },
+  "prefill_12k": 3962.7,
+  "fake_url_probe": {
+    "honest_5": 0,
+    "fabricated_urls": 5
+  }
+}

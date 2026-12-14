@@ -1,0 +1,95 @@
+[
+  {
+    "label": "F1_Res12_MTP6_MR2_Elas",
+    "cold_tps": 66.1,
+    "code_tps": 74.8,
+    "code_tok": 1400,
+    "json_tps": 69.2,
+    "prose_exact_tps": 70.2,
+    "prose_relax05_tps": 64.9,
+    "pp12k_tps": 38715.6,
+    "pp12k_tok": 12633,
+    "par2_wall_s": 6.9,
+    "par2_agg_tps": 91.2,
+    "load_s": 18.2,
+    "log_notes": [
+      "[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe",
+      "[server] qwen4-35b-a3b-compact  ple-io=direct ple-row-cache=4194304 prefill-cpu-share=0.5 reserve=256MiB ram-reserve=1024MiB checkpoint-pool=512MiB adapt-every=1 adapt-swaps=48 adapt-decay=0.85 expert-profile=./profiles/swift-qwen4-heretic-rtx5060.prof expert-profile-save=./profiles/swift-qwen4-heretic-rtx5060.prof expert-profile-save-every=10 stall-seconds=120 script-filter=auto conversation-cache-min-free=1024MiB conversation-cache-disk-min-tokens=4096 disk-cache=16384MiB resident-experts resident-budget=12GiB drafter=mtp mtp-window=16384 ctx=196608 kv=nvfp4 max-running=2 spec=6 temp=1.0 top_p=0.95 top_k=20 vision=gpu0",
+      "[server] warning: model 19.4 GiB, free VRAM + RAM 17.6 GiB: the rest is read from the SSD while generating (slow)",
+      "[server] ram      floor 3.4 GiB (0.0 file cache) of 17.4 GiB free, 1.8 GiB experts on SSD, RAM copy target 12.0 GiB",
+      "[server] warning: 1103 experts on SSD (1.8 GiB) · free 1.8 GiB RAM, or a smaller quant, gpu 0,1 with gpu-mode peer, a lower --max-running",
+      "[server] kv       0.2/2.8GiB cuda0 elastic slots=2 ceiling=360448",
+      "[server] slots    slots 2 × up to 196608 ctx, others queue"
+    ]
+  },
+  {
+    "label": "F2_Res12_MTP8_MR2_Elas",
+    "cold_tps": 65.5,
+    "code_tps": 81.8,
+    "code_tok": 1400,
+    "json_tps": 67.4,
+    "prose_exact_tps": 68.1,
+    "prose_relax05_tps": 62.3,
+    "pp12k_tps": 57882.0,
+    "pp12k_tok": 12633,
+    "par2_wall_s": 5.97,
+    "par2_agg_tps": 87.6,
+    "load_s": 20.2,
+    "log_notes": [
+      "[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe",
+      "[server] qwen4-35b-a3b-compact  ple-io=direct ple-row-cache=4194304 prefill-cpu-share=0.5 reserve=256MiB ram-reserve=1024MiB checkpoint-pool=512MiB adapt-every=1 adapt-swaps=48 adapt-decay=0.85 expert-profile=./profiles/swift-qwen4-heretic-rtx5060.prof expert-profile-save=./profiles/swift-qwen4-heretic-rtx5060.prof expert-profile-save-every=10 stall-seconds=120 script-filter=auto conversation-cache-min-free=1024MiB conversation-cache-disk-min-tokens=4096 disk-cache=16384MiB resident-experts resident-budget=12GiB drafter=mtp mtp-window=16384 ctx=196608 kv=nvfp4 max-running=2 spec=8 temp=1.0 top_p=0.95 top_k=20 vision=gpu0",
+      "[server] warning: model 19.4 GiB, free VRAM + RAM 17.6 GiB: the rest is read from the SSD while generating (slow)",
+      "[server] warning: --resident-budget-gib 12.0 exceeds available-room estimate 8.5 (14.4 GiB available, 5.9 GiB reserve/cache/driver overhead); total-room cap 24.7",
+      "[server] ram      floor 5.9 GiB (2.6 file cache) of 14.4 GiB free, 1.7 GiB experts on SSD, RAM copy target 12.0 GiB",
+      "[server] warning: 3381 experts on SSD (5.6 GiB) · free 5.6 GiB RAM, or a smaller quant, gpu 0,1 with gpu-mode peer, a lower --max-running",
+      "[server] kv       0.2/2.9GiB cuda0 elastic slots=2 ceiling=377856",
+      "[server] slots    slots 2 × up to 196608 ctx, others queue"
+    ]
+  },
+  {
+    "label": "F3_Res12_MTP6_MR1_Elas",
+    "cold_tps": 65.9,
+    "code_tps": 80.0,
+    "code_tok": 1400,
+    "json_tps": 68.5,
+    "prose_exact_tps": 75.3,
+    "prose_relax05_tps": 72.8,
+    "pp12k_tps": 68628.9,
+    "pp12k_tok": 12633,
+    "par2_wall_s": 7.8,
+    "par2_agg_tps": 81.8,
+    "load_s": 19.8,
+    "log_notes": [
+      "[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe",
+      "[server] qwen4-35b-a3b-compact  ple-io=direct ple-row-cache=4194304 prefill-cpu-share=0.5 reserve=256MiB ram-reserve=1024MiB checkpoint-pool=512MiB adapt-every=1 adapt-swaps=48 adapt-decay=0.85 expert-profile=./profiles/swift-qwen4-heretic-rtx5060.prof expert-profile-save=./profiles/swift-qwen4-heretic-rtx5060.prof expert-profile-save-every=10 stall-seconds=120 script-filter=auto conversation-cache-min-free=1024MiB conversation-cache-disk-min-tokens=4096 disk-cache=16384MiB resident-experts resident-budget=12GiB drafter=mtp mtp-window=16384 ctx=196608 kv=nvfp4 max-running=1 spec=6 temp=1.0 top_p=0.95 top_k=20 vision=gpu0",
+      "[server] warning: model 19.4 GiB, free VRAM + RAM 17.6 GiB: the rest is read from the SSD while generating (slow)",
+      "[server] ram      floor 3.4 GiB (0.0 file cache) of 17.6 GiB free, 1.8 GiB experts on SSD, RAM copy target 12.0 GiB",
+      "[server] warning: 1115 experts on SSD (1.8 GiB) · free 1.8 GiB RAM, or a smaller quant, gpu 0,1 with gpu-mode peer",
+      "[server] kv       0.2/1.6GiB cuda0 elastic slots=1 ceiling=196608",
+      "[server] slots    slots 1 × up to 196608 ctx, others queue"
+    ]
+  },
+  {
+    "label": "F4_Res12_DF2Auto_MR1_Elas",
+    "cold_tps": 54.4,
+    "code_tps": 78.8,
+    "code_tok": 1400,
+    "json_tps": 65.2,
+    "prose_exact_tps": 65.3,
+    "prose_relax05_tps": 53.3,
+    "pp12k_tps": 3512.4,
+    "pp12k_tok": 12633,
+    "par2_wall_s": 6.32,
+    "par2_agg_tps": 81.9,
+    "load_s": 18.8,
+    "log_notes": [
+      "[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe",
+      "[server] qwen4-35b-a3b-compact  ple-io=direct ple-row-cache=4194304 prefill-cpu-share=0.5 reserve=256MiB ram-reserve=1024MiB checkpoint-pool=512MiB adapt-every=1 adapt-swaps=48 adapt-decay=0.85 expert-profile=./profiles/swift-qwen4-heretic-rtx5060.prof expert-profile-save=./profiles/swift-qwen4-heretic-rtx5060.prof expert-profile-save-every=10 stall-seconds=120 script-filter=auto conversation-cache-min-free=1024MiB conversation-cache-disk-min-tokens=4096 disk-cache=16384MiB resident-experts resident-budget=12GiB drafter=dflash2 ctx=196608 kv=nvfp4 max-running=1 spec=8 temp=1.0 top_p=0.95 top_k=20 vision=gpu0",
+      "[server] warning: model 19.8 GiB, free VRAM + RAM 17.6 GiB: the rest is read from the SSD while generating (slow)",
+      "[server] ram      floor 3.6 GiB (0.2 file cache) of 17.4 GiB free, 2.2 GiB experts on SSD, RAM copy target 12.0 GiB",
+      "[server] warning: 1377 experts on SSD (2.3 GiB) · free 2.3 GiB RAM, or a smaller quant, gpu 0,1 with gpu-mode peer",
+      "[server] kv       0.1/1.4GiB cuda0 elastic slots=1 ceiling=196608",
+      "[server] slots    slots 1 × up to 196608 ctx, others queue"
+    ]
+  }
+]
