@@ -3987,15 +3987,98 @@ def compute_self_certainty(entries: Optional[List[Dict[str, Any]]]) -> float:
 
 
 HIGH_RISK_UQ_TOOLS = frozenset({"write_file", "edit_file", "run_shell", "tw_stock", "web_fetch"})
+_UQ_PATH_ONLY_TOOLS = frozenset({"write_file", "edit_file"})
+_UQ_PATH_KEYS = frozenset({"path", "file_path", "filePath"})
 TOOL_UQ_LP_THRESHOLD = -1.85
 TOOL_UQ_MARGIN_THRESHOLD = 0.40
+MAX_ACTIVE_TOOL_IMAGES = 2
+
+
+def _json_top_key_at(text: str) -> Tuple[Optional[str], bool]:
+    """Return (current_top_level_key, in_value) after scanning JSON prefix `text`."""
+    depth = 0
+    in_str = False
+    esc = False
+    str_buf: List[str] = []
+    last_str: Optional[str] = None
+    cur_key: Optional[str] = None
+    in_val = False
+    for ch in text:
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+                if depth == 1 and not in_val:
+                    last_str = "".join(str_buf)
+            elif depth == 1 and not in_val:
+                str_buf.append(ch)
+        else:
+            if ch == '"':
+                in_str = True
+                str_buf = []
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth = max(0, depth - 1)
+                if depth == 0:
+                    cur_key, in_val = None, False
+            elif depth == 1:
+                if ch == ":" and last_str is not None:
+                    cur_key, in_val = last_str, True
+                elif ch == ",":
+                    cur_key, in_val, last_str = None, False, None
+    return cur_key, in_val
+
+
+def _tool_dedupe_key(cwd: str, name: str, args: Dict[str, Any]) -> str:
+    """Build per-turn dedupe key; include file mtime/size for read_file so modified files can be re-read."""
+    base = name + json.dumps(args, ensure_ascii=False, sort_keys=True)
+    if name == "read_file":
+        raw_p = str(args.get("path") or args.get("file_path") or args.get("filePath") or "").strip()
+        if raw_p:
+            try:
+                st = resolve_path(cwd, raw_p).stat()
+                return f"{base}|m={st.st_mtime_ns}|s={st.st_size}"
+            except OSError:
+                pass
+    return base
+
+
+def prune_old_tool_images(history: List[Dict[str, Any]], keep: int = MAX_ACTIVE_TOOL_IMAGES) -> int:
+    """Keep only the newest `keep` tool-injected media parts in `history`; replace older ones with text stubs
+    so iterative visual workflows (e.g., 3D renders, screenshots) do not bloat RAM/KV."""
+    media_slots: List[Tuple[int, int]] = []
+    for mi, m in enumerate(history):
+        if not isinstance(m, dict) or not m.get("_tool_media"):
+            continue
+        c = m.get("content")
+        if not isinstance(c, list):
+            continue
+        for pi, part in enumerate(c):
+            if isinstance(part, dict) and part.get("type") in MEDIA_PART_TYPES:
+                media_slots.append((mi, pi))
+    drop_count = max(0, len(media_slots) - max(0, keep))
+    if drop_count == 0:
+        return 0
+    for mi, pi in media_slots[:drop_count]:
+        part = history[mi]["content"][pi]
+        is_vid = part.get("type") in ("video_url", "input_video", "video")
+        history[mi]["content"][pi] = {
+            "type": "text",
+            "text": "[較早的工具影片已省略以節省記憶體]" if is_vid else "[較早的工具圖片已省略以節省記憶體]",
+        }
+    return drop_count
 
 
 def inspect_tool_call_uq(calls: List[Dict[str, Any]], lp_tools_list: Optional[List[Dict[str, Any]]]
-                         ) -> Optional[Tuple[str, str, float]]:
+                         ) -> Optional[Tuple[str, str, float, str]]:
     """Function-Calling Uncertainty Quantification gate (arXiv:2604.22985 / SAGE-Agent).
     Checks semantic argument tokens of high-risk tools for severe low confidence + tight top-1/top-2 margin.
-    Returns (tool_name, offending_token, logprob) on hit, else None.
+    For write_file/edit_file, only inspects path arguments (never free-form code bodies like content/new_string).
+    Returns (tool_name, offending_token, logprob, tool_call_id) on hit, else None.
     """
     if not calls or not lp_tools_list:
         return None
@@ -4007,16 +4090,17 @@ def inspect_tool_call_uq(calls: List[Dict[str, Any]], lp_tools_list: Optional[Li
         entries = by_idx.get(idx) or []
         if not entries:
             continue
-        # Only inspect value tokens (after first ':' separating JSON key from argument value)
-        seen_colon = False
+        path_only = tname in _UQ_PATH_ONLY_TOOLS
+        prefix = ""
         for pos, e in enumerate(entries):
             if not isinstance(e, dict):
                 continue
             tok = str(e.get("token") or "")
-            if ":" in tok:
-                seen_colon = True
+            cur_key, in_val = _json_top_key_at(prefix)
+            prefix += tok
+            if not in_val or _TOOL_MARKUP_LP_RE.match(tok) or not _SUBSTANTIVE_LP_RE.search(tok):
                 continue
-            if not seen_colon or _TOOL_MARKUP_LP_RE.match(tok) or not _SUBSTANTIVE_LP_RE.search(tok):
+            if path_only and cur_key not in _UQ_PATH_KEYS:
                 continue
             # Skip JSON key tokens immediately followed by ':'
             nxt = str(entries[pos + 1].get("token") or "") if pos + 1 < len(entries) and isinstance(entries[pos + 1], dict) else ""
@@ -4036,7 +4120,7 @@ def inspect_tool_call_uq(calls: List[Dict[str, Any]], lp_tools_list: Optional[Li
                 if len(alt_lps) >= 2 and (alt_lps[0] - alt_lps[1]) >= TOOL_UQ_MARGIN_THRESHOLD:
                     margin_ok = False
             if margin_ok:
-                return tname, tok.strip()[:40], float(lp)
+                return tname, tok.strip()[:40], float(lp), str(tc.get("id") or "")
     return None
 
 
@@ -4812,12 +4896,22 @@ def _stream_round_core(session: StrataSession, messages: List[Dict[str, Any]], t
         if r is not None and (r.get("content") or "").strip() and kw.get("emit", True):
             transport.notify("session/update", {"sessionId": session.sid, "update": {
                 "sessionUpdate": "agent_message_chunk",
-                "content": {"type": "text", "text": "\n\n（本機引擎中斷，以下為自動重啟後重新產生的完整回覆）\n\n"}}})
-        transport.notify("session/update", {"sessionId": session.sid, "update": {
-            "sessionUpdate": "agent_thought_chunk",
-            "content": {"type": "text", "text": f"\n（本機引擎暫時中斷：{why[:80]}；等它自動重啟後重試本輪……）\n"}}})
-        if not wait_engine_ready(session, ENGINE_RECOVERY_WAIT_S):
-            raise StrataHTTPError(f"本機引擎中斷後 {ENGINE_RECOVERY_WAIT_S} 秒內未恢復（{why}）。{START_HINT}")
+                "content": {"type": "text", "text": "\n\n（本機引擎中斷，以下為自動重試後產生的完整回覆）\n\n"}}})
+        if "ram low" in why.lower():
+            dropped = prune_old_tool_images(session.history, keep=1)
+            dropped += prune_old_tool_images(messages, keep=1)
+            import gc as _gc
+            _gc.collect()
+            transport.notify("session/update", {"sessionId": session.sid, "update": {
+                "sessionUpdate": "agent_thought_chunk",
+                "content": {"type": "text", "text": f"\n（本機記憶體偏低：{why[:80]}；已自動清理 {dropped} 張較早預覽圖並等待 3 秒後重試……）\n"}}})
+            time.sleep(3.0)
+        else:
+            transport.notify("session/update", {"sessionId": session.sid, "update": {
+                "sessionUpdate": "agent_thought_chunk",
+                "content": {"type": "text", "text": f"\n（本機引擎暫時中斷：{why[:80]}；等它自動重啟後重試本輪……）\n"}}})
+            if not wait_engine_ready(session, ENGINE_RECOVERY_WAIT_S):
+                raise StrataHTTPError(f"本機引擎中斷後 {ENGINE_RECOVERY_WAIT_S} 秒內未恢復（{why}）。{START_HINT}")
     raise StrataHTTPError("unreachable")
 
 
@@ -6057,8 +6151,9 @@ class AcpAgentServer:
                 tc, args, err = item
                 if err:
                     return False, err, None, [], None
-                key = tc["name"] + json.dumps(args, ensure_ascii=False, sort_keys=True)
-                if uq_hit is not None and tc["name"] == uq_hit[0] and key not in uq_warned_keys:
+                key = _tool_dedupe_key(sess.cwd, tc["name"], args)
+                if (uq_hit is not None and tc["name"] == uq_hit[0]
+                        and (not uq_hit[3] or tc["id"] == uq_hit[3]) and key not in uq_warned_keys):
                     uq_warned_keys.add(key)
                     tool_uq_retries += 1
                     log_err(f"tool UQ gate blocked {tc['name']} tok={uq_hit[1]!r} lp={uq_hit[2]:.2f}")
@@ -6138,11 +6233,13 @@ class AcpAgentServer:
             if round_tool_images:
                 sess.history.append({
                     "role": "user",
+                    "_tool_media": True,
                     "content": [
                         {"type": "text", "text": "（工具 read_file 回傳的圖片／影片畫面如下，請直接依視覺內容回答）"},
                         *round_tool_images,
                     ],
                 })
+                prune_old_tool_images(sess.history)
             if sess.cancel_event.is_set():
                 stop_reason = "cancelled"
                 break
