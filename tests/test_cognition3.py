@@ -110,7 +110,43 @@ def test_tool_call_uq_gate():
     # Read-only safe tool -> never blocked
     ro_calls = [{"id": "c2", "name": "read_file", "arguments": '{"path": "x.py"}'}]
     assert a.inspect_tool_call_uq(ro_calls, lp_bad) is None
-    print("[PASS] Function-Calling UQ gate")
+
+    # edit_file code body variable name (e.g. "ny" in new_string) -> MUST NOT be falsely blocked
+    edit_calls = [{"id": "c3", "name": "edit_file", "arguments": '{"path": "build.py", "old_string": "a", "new_string": "ny = 1"}'}]
+    lp_code_var = [{"index": 0, "content": [
+        {"token": '{"path": "build.py", "old_string": "a", "new_string": "', "logprob": -0.01},
+        {"token": "ny", "logprob": -2.4, "top_logprobs": [{"token": "ny", "logprob": -2.4}, {"token": "nz", "logprob": -2.45}]},
+        {"token": ' = 1"}', "logprob": -0.02},
+    ]}]
+    assert a.inspect_tool_call_uq(edit_calls, lp_code_var) is None
+    print("[PASS] Function-Calling UQ gate (including code-body exemption)")
+
+
+def test_tool_image_pruning_and_mtime_dedupe():
+    hist = [
+        {"role": "user", "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,USER"}}]},
+        {"role": "user", "_tool_media": True, "content": [{"type": "text", "text": "t1"}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,IMG1"}}]},
+        {"role": "user", "_tool_media": True, "content": [{"type": "text", "text": "t2"}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,IMG2"}}]},
+        {"role": "user", "_tool_media": True, "content": [{"type": "text", "text": "t3"}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,IMG3"}}]},
+        {"role": "user", "_tool_media": True, "content": [{"type": "text", "text": "t4"}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,IMG4"}}]},
+    ]
+    dropped = a.prune_old_tool_images(hist, keep=2)
+    assert dropped == 2, dropped
+    # User-uploaded image untouched; oldest 2 tool images replaced; newest 2 preserved
+    assert hist[0]["content"][0]["type"] == "image_url"
+    assert hist[1]["content"][1]["type"] == "text"
+    assert hist[2]["content"][1]["type"] == "text"
+    assert hist[3]["content"][1]["type"] == "image_url"
+    assert hist[4]["content"][1]["type"] == "image_url"
+
+    with tempfile.TemporaryDirectory() as td:
+        fp = Path(td) / "preview.png"
+        fp.write_bytes(b"v1")
+        k1 = a._tool_dedupe_key(td, "read_file", {"path": str(fp)})
+        fp.write_bytes(b"version_2_longer")
+        k2 = a._tool_dedupe_key(td, "read_file", {"path": str(fp)})
+        assert k1 != k2, (k1, k2)
+    print("[PASS] tool image pruning & mtime-aware read_file dedupe")
 
 
 def test_tactical_playbook_kv_safe():
@@ -154,6 +190,7 @@ if __name__ == "__main__":
     test_self_certainty_and_deepconf()
     test_online_reasoning_monitor()
     test_tool_call_uq_gate()
+    test_tool_image_pruning_and_mtime_dedupe()
     test_tactical_playbook_kv_safe()
     test_pairwise_prompt_and_sandbox_fix()
     print("ALL COGNITION 3.0 TESTS PASSED!")
