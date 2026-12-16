@@ -50,7 +50,7 @@ def main() -> int:
 
     print(
         f"[PASS] English Edition Cognition 3.5 Agent tests passed! "
-        f"(prompt≈{a.est_tokens(sp2)} tok, modes={list(a.MODES.keys())})"
+        f"(prompt~{a.est_tokens(sp2)} tok, modes={list(a.MODES.keys())})"
     )
     return 0
 
