@@ -110,12 +110,17 @@ flowchart TD
 本倉庫不存放 32 GB 二進位模型檔，提供 **100% 公開可重現工具鏈**，一般家用電腦純 CPU 即可完成打包：
 
 #### 1. 準備基底與 3 顆純 Dense LoRA
-- 基底 `.basalt`：`CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt`
-- 推論引擎：[Basalt v0.7.3+](https://github.com/jesdga95/basalt)（需 `src/tools` 目錄）
-- 3 顆純 Dense LoRA（下載各自的 `adapter_model.safetensors` 與 `adapter_config.json`）：
-  1. `banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled`（`fable5_adapter.safetensors`）
-  2. `Pi-Agent v4.0` 純 Dense LoRA（`pi_v4_adapter.safetensors`）
-  3. `RheinIndustries/Qwen4-35B-A3B-MemoryCitation-LoRA`（`M6_Soup35`，`memcit_m6_adapter.safetensors` + `memcit_m6_config.json`）
+- 基底 `.basalt`：[`CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt`](https://huggingface.co/CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt) 的 `Swift-Qwen4-35B-A3B-Heretic-NVFP4-Multilingual-Fix.basalt`
+- 推論引擎：[Basalt v0.7.3+](https://github.com/jesdga95/basalt)（需 `src/tools` 目錄；**主顯卡必須是 Blackwell sm_120／sm_121**，其他顯卡請走 [GGUF 流程](./docs/GGUF.md)）
+- 3 顆純 Dense LoRA，一行指令下載、釘死 Hugging Face commit 並逐檔驗 SHA-256：
+  ```bash
+  python tools/fetch_loras.py --out ./loras
+  ```
+  | 本機檔名 | 來源（固定版本） |
+  | :--- | :--- |
+  | `fable5_adapter.safetensors` | [`banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF`](https://huggingface.co/banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF/blob/d08636e859248c83d79e0e66c6d08d1d73f89e2f/adapter_bf16.safetensors) 的 `adapter_bf16.safetensors` |
+  | `pi_v4_adapter.safetensors` ＋ `pi_v4_config.json` | **Pi-Agent v4.0**：[`jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA` @ `8c7bd7f57076`](https://huggingface.co/jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA/tree/8c7bd7f57076db42e5ad9b14f41d3978f774b081)（該 repo 根目錄已在 2026-12-15 換成 v5.0，請勿直接抓 `main`） |
+  | `memcit_m6_adapter.safetensors` ＋ `memcit_m6_config.json` | [`RheinIndustries/Qwen4-35B-A3B-MemoryCitation-LoRA`](https://huggingface.co/RheinIndustries/Qwen4-35B-A3B-MemoryCitation-LoRA/tree/028db36c49e5125fea525dbf0868d3fa91d0cfb9/peft/M6_Soup35) 的 `peft/M6_Soup35/` |
 
 #### 2. 執行純 CPU FP32 正交合併（含全區塊 SHA-256 驗證）
 ```bash
@@ -140,7 +145,12 @@ basalt serve --config configs/basalt_config.rtx5060-8gb.json --more-samplers on
 
 # 執行 Cognition 3.0 單元測試（純 Python stdlib，零外部依賴）
 python tests/test_cognition3.py
+# 合併工具端對端測試（需 numpy）
+python tests/test_merge_hf.py
 ```
+
+#### 沒有 Blackwell 顯卡？走 GGUF 流程
+RTX 40／30 系列、AMD、Apple 都不能跑 Basalt。[`docs/GGUF.md`](./docs/GGUF.md) 用 [`tools/merge_trinity_hf.py`](./tools/merge_trinity_hf.py) 把**同一套 TSV-M 配方**套到 BF16 Hugging Face 權重，再交給 llama.cpp 轉成 GGUF，可在 llama.cpp、LM Studio、Strata 載入。速度數字是 Blackwell＋Basalt 專屬，GGUF 版不會一樣；GGUF 版品質尚未實測。
 
 ---
 
@@ -182,10 +192,14 @@ Out of the box on a consumer **8 GB GPU (RTX 5060 8 GB + 32 GB RAM)**, early loc
 | Path | Description |
 | :--- | :--- |
 | [`tools/merge_trinity_basalt.py`](./tools/merge_trinity_basalt.py) | Pure-CPU FP32 TSV-M + DAQ + rsLoRA merger for `.basalt` v2 packs (with `--self-test` & SHA-256 verification) |
+| [`tools/merge_trinity_hf.py`](./tools/merge_trinity_hf.py) | Same TSV-M recipe for BF16 Hugging Face checkpoints → llama.cpp GGUF (non-Blackwell path, see [`docs/GGUF.md`](./docs/GGUF.md)) |
+| [`tools/fetch_loras.py`](./tools/fetch_loras.py) | Downloads every adapter pinned to a Hugging Face commit and verifies SHA-256 |
+| [`tools/astra_merge_core.py`](./tools/astra_merge_core.py) | Shared PEFT loading, TSV-M merge and protection-mask math |
 | [`configs/basalt_config.rtx5060-8gb.json`](./configs/basalt_config.rtx5060-8gb.json) | Battle-tested Basalt v0.7.3 config for 8 GB VRAM + 32 GB RAM |
 | [`agent/qwen4_max_astra_agent.py`](./agent/qwen4_max_astra_agent.py) | Pure-stdlib Cognition 3.0 ACP agent (`thinking_temperature`, `DeepConf-online`/`EAT`, Tool UQ, Super High 3.0, SQLite FTS5 Playbook) |
 | [`agent/strata_s2t.json`](./agent/strata_s2t.json) | Taiwan Traditional Chinese OpenCC character & phrase table |
 | [`tests/test_cognition3.py`](./tests/test_cognition3.py) | Unit tests for Cognition 3.0 modules |
+| [`tests/test_merge_hf.py`](./tests/test_merge_hf.py) | End-to-end merger test on a synthetic Qwen4-layout checkpoint |
 | [`benchmarks/results/`](./benchmarks/results/) | Raw JSON benchmark outputs backing every reported result |
 
 ---
@@ -195,6 +209,6 @@ Out of the box on a consumer **8 GB GPU (RTX 5060 8 GB + 32 GB RAM)**, early loc
 - **Qwen Team** (`Qwen4-35B-A3B`) · **UkisAI** (`Swift-Qwen4-35B-A3B`) · **OS-Software** (`Heretic v3`)
 - **LPFchan** (`Multilingual-Fix v3.2`) · **Baguvics** (`langleak-fix`) · **CreeJee** (`.basalt` base pack)
 - **jesdga95 / Basalt** (`basalt v0.7.3` Blackwell NVFP4 KV & MoE runtime)
-- **banyohavlusu23** (`Fable-5 Coding Distill`) · **Pi-Agent v4.0** · **RheinIndustries** (`MemoryCitation-LoRA`)
+- **banyohavlusu23** (`Fable-5 Coding Distill`) · **jamesarslan** (`Pi-Agent v4.0`) · **RheinIndustries** (`MemoryCitation-LoRA`)
 
 > If **Qwen4-Max-Astra** helps you run a blazing-fast, uncensored, rock-solid Traditional Chinese AI on an 8 GB GPU, please drop a ⭐ Star to help more Taiwanese & local-LLM developers discover it!

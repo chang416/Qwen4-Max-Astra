@@ -65,7 +65,13 @@ All numbers measured on the exact same **RTX 5060 8 GB + Ryzen 7 7700 + 32 GB DD
 
 ## Quick Reproduce (~6 min on CPU)
 
+Basalt needs a **Blackwell (sm_120/sm_121) primary GPU**. On any other GPU, follow the [GGUF path](./docs/GGUF.md) instead.
+
 ```bash
+# Download the three adapters, pinned to Hugging Face commits and SHA-256 verified
+# (Pi-Agent v4.0 = jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA @ 8c7bd7f57076)
+python tools/fetch_loras.py --out ./loras
+
 python tools/merge_trinity_basalt.py \
   --basalt-tools-dir /path/to/basalt/src/tools \
   --base ./models/Swift-Qwen4-35B-A3B-Heretic-NVFP4-Multilingual-Fix.basalt \
@@ -85,5 +91,9 @@ basalt serve --config configs/basalt_config.rtx5060-8gb.json --more-samplers on
 # Run Cognition 3.0 unit tests (pure Python stdlib)
 python tests/test_cognition3.py
 ```
+
+### Non-Blackwell GPUs: GGUF
+
+[`tools/merge_trinity_hf.py`](./tools/merge_trinity_hf.py) applies the same TSV-M recipe to the BF16 Hugging Face checkpoint; llama.cpp then converts it to GGUF for llama.cpp, LM Studio or Strata. The Basalt speed figures do not carry over, and the GGUF build has not been benchmarked yet. Full steps: [`docs/GGUF.md`](./docs/GGUF.md).
 
 See [`README.md`](./README.md) for the full Traditional Chinese release page, architecture diagram, and upstream credits. Apache-2.0 licensed.
