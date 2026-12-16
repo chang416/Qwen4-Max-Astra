@@ -1,6 +1,17 @@
 # Changelog
 
-## 2026-12-16
+## 2026-12-16 — v2.0 (`STQ-2.85-Apex` + `Basalt v0.8.0` + `Cognition 3.5` + Global English Edition)
+
+### Added
+- **Global English Edition (`en/`)**: Complete standalone English Edition for GitHub (`en/README.md`, `en/agent/qwen4_max_astra_agent_en.py`, `en/configs/basalt_config.rtx5060-8gb.en.json`, `en/tests/test_en_agent.py`) with zero Traditional Chinese S2T / Multilingual-Fix dependencies.
+- **`tools/build_stq285_apex.py`**: Reproducible `max_blob_bytes`-capped **STQ-2.85-Apex + 424 KB MTPv2** pack builder (keeps 8,850 Hessian-calibrated 2.94 bpw `n46_d48` experts and caps only the 1,390 oversized 3.5–4.0 bpw experts to 2.25 bpw `n36_d36`, locking VRAM slots to 1.11 MiB → 1,922 VRAM slots (+61% vs NVFP4), 0.0 GiB SSD paging on 32 GB RAM, matching NVFP4 5/6 hard coding & 6/6 hard math in 36% less wall time at 137.6 tok/s).
+- **Cognition 3.5 (Anti-Sycophancy, `Critic` Red-Team Mode & Niche-Fact Epistemic Calibration)**:
+  - New `Critic` mode for brutal proposal/deck/business-plan critique (flaws, steelman counter-argument, hidden risks, concrete fixes).
+  - New `critical` task regime with dual-stage Basalt v0.8.0 sampling (`thinking_temperature: 0.75`, `temperature: 0.28`, `min_p: 0.035`).
+  - Expanded `DeepConf` streaming `top_logprobs=8` self-audit to catch sycophancy and niche-fact attribution/scale slips automatically.
+- **Basalt v0.8.0 config tuning**: Removed the legacy 6 GiB RAM budget cap (0.0 GiB SSD), raised `adapt-swaps` to `96`, `prefill-cpu-share` to `0.6`.
+
+## 2026-12-16 — v1.1 (GGUF Path)
 
 ### Added
 - `tools/merge_trinity_hf.py`: the Qwen4-Max-Astra TSV-M recipe for BF16 Hugging Face checkpoints, so non-Blackwell

@@ -112,7 +112,7 @@ MAX_CONTINUATIONS = 2  # an answer that still hits max_tokens is continued this 
 # Agent-side levels the engine does not know: what the request's reasoning_effort says instead.
 ENGINE_EFFORT = {"superhigh": "high"}  # xhigh measured no better than high on MBPP+; the gain is execution
 EFFORT_CHOICES = [
-    ("high", "High（預設）", "一般思考：每次最多先想 8K token 再回答；生成約 95–140 tok/s"),
+    ("high", "High（預設）", "一般思考：每次最多先想 8K token 再回答；STQ-2.85-Apex 生成約 85–145 tok/s"),
     ("xhigh", "XHigh", "想更久：最多 16K token；只在很難的推理題用，寫程式不會更準"),
     ("superhigh", "Super High", "最準、約 5–8 倍時間：4 份答案交叉驗證，改檔後強制實跑驗收"),
     ("low", "Low", "短思考：最多 2K token，比 High 快很多"),
@@ -121,8 +121,14 @@ EFFORT_CHOICES = [
 
 MODES: "OrderedDict[str, Tuple[str, str, str]]" = OrderedDict(
     [
-        ("balanced", ("Balanced（預設）", "綜合：查證、用工具、寫程式；對話滿了自動摘要",
-                      "綜合模式：自己能做完就做完；事實一律先查證；確實需要閉源模型時才外包。")),
+        ("balanced", ("Balanced（預設）", "綜合：查證、反駁盲點、用工具、寫程式；對話滿了自動摘要",
+                      "綜合模式：自己能做完就做完；先審視前提與盲點再作答，絕不迎合錯誤主張；事實一律先查證；確實需要閉源模型時才外包。")),
+        ("critic", ("Critic（深度反駁／紅隊審核）", "專攻提案、簡報、商業計畫、論文與投資論點的反駁與壓力測試",
+                    "深度反駁與魔鬼代言人模式：禁止任何客套、肯定或迎合。針對使用者的提案、簡報、商業計畫、決策或論點，依序輸出："
+                    "(1) 致命前提與數字／因果漏洞（直接點名哪裡算錯、漏算或反果為因）；"
+                    "(2) 最強反方論點（Steelman Counter-Argument，站在最聰明的反對者立場攻破它）；"
+                    "(3) 隱性風險、盲點與二階效應；"
+                    "(4) 具體可執行的修正方案。若使用者施壓堅持錯誤前提，必須站穩立場拒絕代寫錯誤結論。")),
         ("research-tidy", ("Research Tidy", "券報／財報／Obsidian 整理：表格化、每個數字附來源",
                            "研究整理模式：以讀檔、搜尋、抓全文為主；輸出可直接貼進 Obsidian 的 Markdown（YAML、表格）；"
                            "每個數字附來源與日期，查不到標「待補」，不加入原文沒有的內容。")),
@@ -142,6 +148,7 @@ MODES: "OrderedDict[str, Tuple[str, str, str]]" = OrderedDict(
 SAMPLING_BY_MODE = {
     # Thinking-mode sampling defaults tuned around Qwen4's official recipe.
     "balanced": {"temperature": 0.9, "top_p": 0.95, "top_k": 20, "min_p": 0.02, "presence_penalty": 0.0},
+    "critic": {"temperature": 0.32, "top_p": 0.90, "top_k": 20, "min_p": 0.035, "presence_penalty": 0.0},
     "research-tidy": {"temperature": 0.75, "top_p": 0.92, "top_k": 20, "min_p": 0.02, "presence_penalty": 0.0},
     "uncensored": {"temperature": 0.8, "top_p": 0.92, "top_k": 20, "min_p": 0.02, "presence_penalty": 0.0},
     "fast": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
@@ -157,12 +164,23 @@ _PRECISION_TASK_RE = re.compile(
     re.I,
 )
 
+_CRITICAL_TASK_RE = re.compile(
+    r"(反駁|批評|批判|魔鬼代言人|盲點|漏洞|合理嗎|超穩|對吧|不對吧|你記錯|搞混了|你確定|不用改觀點|"
+    r"承認你|幫我審閱|審核這份|評估這份|商業計畫|提案|簡報|企劃|合約|風險|隱性成本|推翻|挑戰|紅隊|"
+    r"為何不能用|根本差異|實質差異|機制差異|量產製程|光罩|護膜|布列敦森林|物理取捨|"
+    r"fact[- ]?check|devil'?s advocate|pushback|critique|counter[- ]?argument|red[- ]?team|"
+    r"audit this|sanity[- ]?check|am i right|isn'?t it true|you'?re wrong|admit you)",
+    re.I,
+)
+
 
 def _classify_task_regime(text: str, *, code_dirty: bool = False, used_tools: Optional[Set[str]] = None) -> str:
     if code_dirty or (used_tools and "calc" in used_tools):
         return "precision"
     if _PRECISION_TASK_RE.search(text or ""):
         return "precision"
+    if _CRITICAL_TASK_RE.search(text or ""):
+        return "critical"
     return "balanced"
 
 
@@ -171,7 +189,15 @@ def _sampling_for(mode: str, effort: str, *, regime: str = "balanced", more_samp
     if effort == "off":
         if mode == "uncensored":
             return {"temperature": 0.85, "top_p": 0.9, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.2}
+        if mode == "critic":
+            return {"temperature": 0.35, "top_p": 0.88, "top_k": 20, "min_p": 0.03, "presence_penalty": 0.5}
         return {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}
+    if mode == "critic":
+        out_c: Dict[str, Any] = {"temperature": 0.28 if is_basalt else 0.45, "top_p": 0.90, "top_k": 20,
+                                 "min_p": 0.035 if is_basalt else 0.025, "presence_penalty": 0.0}
+        if is_basalt:
+            out_c["thinking_temperature"] = 0.76
+        return out_c
     if mode == "research-tidy":
         out_r: Dict[str, Any] = {"temperature": 0.35 if is_basalt else 0.65, "top_p": 0.90, "top_k": 20,
                                  "min_p": 0.03 if is_basalt else 0.02, "presence_penalty": 0.0}
@@ -186,13 +212,19 @@ def _sampling_for(mode: str, effort: str, *, regime: str = "balanced", more_samp
         return out_u
     if regime == "precision":
         if is_basalt:
-            # Dual-stage Basalt v0.7.3 sampling: exploratory thinking (0.72), crisp deterministic code/math output (0.18).
+            # Dual-stage Basalt v0.8.0 sampling: exploratory thinking (0.72), crisp deterministic code/math output (0.18).
             return {"thinking_temperature": 0.72, "temperature": 0.18, "top_p": 0.90, "top_k": 20,
                     "min_p": 0.04, "presence_penalty": 0.0}
         out: Dict[str, Any] = {"temperature": 0.55, "top_p": 0.90, "top_k": 20, "min_p": 0.025, "presence_penalty": 0.0}
         if more_samplers:
             out.update({"dynatemp_min": 0.32, "dynatemp_max": 0.75, "dynatemp_exponent": 1.1})
         return out
+    if regime == "critical":
+        if is_basalt:
+            # Dual-stage anti-sycophancy & epistemic-precision sampling: broad critique in <think>, grounded output.
+            return {"thinking_temperature": 0.75, "temperature": 0.28, "top_p": 0.90, "top_k": 20,
+                    "min_p": 0.035, "presence_penalty": 0.0}
+        return {"temperature": 0.45, "top_p": 0.90, "top_k": 20, "min_p": 0.03, "presence_penalty": 0.0}
     out = dict(SAMPLING_BY_MODE.get(mode, SAMPLING_BY_MODE["balanced"]))
     if mode in ("balanced", "plan"):
         if is_basalt:
@@ -2837,6 +2869,11 @@ SYSTEM_PROMPT_CORE = """你是在使用者本機運行的 Qwen4 助理，替使�
 - 整理或排版時不擅自增刪原文內容；缺漏一律標「待補」。
 - 先一句結論再給依據；多個子問題逐一編號作答、不漏題；不確定處明說並給判斷依據。
 - 如實回報：exit_code=0 只代表指令送出，不代表視窗已出現或安裝已完成；開視窗、UAC、背景安裝寫「已嘗試啟動，請確認畫面」並附完整路徑，禁寫「應該已經／應該會跳出／已在前台」這類推測。
+
+# 反駁與冷門校準
+- **零迎合**：先審前提、數字與因果再作答。遇錯誤主張、權威施壓或「只潤飾不改觀點」，直接反駁並站穩立場，**禁補寫「若堅持原稿」的錯誤版本**；僅有可驗證新證據時才修正。
+- **日常批判**：審閱簡報、提案或商業模式時，主動算清漏掉的固定成本／分母／隱性風險，點出最弱假設與最強反方論點。
+- **冷門細節校準**：涉晶片代工歸屬、歷史草案命名、實體尺度（晶圓 vs 光罩）或製程層數時，先核對主詞與邊界；無 100% 把握能查就查，不能查則明標待查或略過，禁順口補猜。
 
 # 需求忠實
 - 交付物必須是使用者字面要的東西。被要求「跟某 app 完全一樣」「整個搬過來」「全部功能」時，第一句先說能否原樣做到，逐項點名做不到的部分（伺服器端 AI、雲端素材、原生程式碼、帳號／付費驗證），再列最接近的方案讓使用者選；不可先說「可以做到」再交簡化版。
@@ -6077,15 +6114,25 @@ class AcpAgentServer:
                     eff_reg = _classify_task_regime(user_text, code_dirty=code_dirty, used_tools=_turn_tool_names(turn_start))
                     dc = r.get("deepconf") or {}
                     missing_qs = _missing_subquestions(user_text, r["content"])
-                    need_dc = (eff_reg == "precision" and ((dc.get("n_substantive", 0) >= 16 and dc.get("action") == "escalate") or bool(r.get("loop_cut"))))
+                    need_dc = (eff_reg in ("precision", "critical") or sess.mode == "critic") and (
+                        (dc.get("n_substantive", 0) >= 16 and dc.get("action") == "escalate") or bool(r.get("loop_cut"))
+                    )
                     if missing_qs or need_dc:
                         high_reflexion_done = True
-                        v_instr = (
-                            f"（系統覆核）使用者問了多個編號子題，你的草稿漏答了第 {', '.join(map(str, missing_qs))} 題，請補齊所有編號子題的完整解答。"
-                            if missing_qs else
-                            "（系統 DeepConf 低信心覆核）請快速複查上方解答的算式、正負號、單位、邊界條件與函式簽名。"
-                            "若完全正確無誤，請只回覆 `[VERIFIED_OK]`；若有錯誤或遺漏，請直接輸出修正後的完整最終解答。"
-                        )
+                        if missing_qs:
+                            v_instr = f"（系統覆核）使用者問了多個編號子題，你的草稿漏答了第 {', '.join(map(str, missing_qs))} 題，請補齊所有編號子題的完整解答。"
+                        elif eff_reg == "precision":
+                            v_instr = (
+                                "（系統 DeepConf 低信心覆核）請快速複查上方解答的算式、正負號、單位、邊界條件與函式簽名。"
+                                "若完全正確無誤，請只回覆 `[VERIFIED_OK]`；若有錯誤或遺漏，請直接輸出修正後的完整最終解答。"
+                            )
+                        else:
+                            v_instr = (
+                                "（系統 DeepConf 反迎合與冷門事實覆核）請快速審計上方草稿："
+                                "(1) 有沒有盲目迎合使用者錯誤前提，或幫錯誤主張代寫潤飾版？"
+                                "(2) 冷門細節有沒有主詞歸屬張冠李戴（誰提的方案、哪家代工哪顆晶片）、物件尺度混用（晶圓 vs 光罩、毛利 vs 淨利）或順口猜測不確定的數字／層數？"
+                                "若完全準確且零迎合，請只回覆 `[VERIFIED_OK]`；若抓到任何瑕疵，請直接輸出修正後的完整最終解答。"
+                            )
                         v_msgs = [{"role": "system", "content": sess.system_prompt()}, *sess.history, msg, {"role": "user", "content": v_instr}]
                         try:
                             vr = stream_round_resilient(

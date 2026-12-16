@@ -13,7 +13,7 @@
 [![Refusal](https://img.shields.io/badge/Refusal_Rate-0%25_Uncensored-10b981.svg)](#實測對比從-day-1-原版到-qwen4-max-astra-的跨世代飛躍)
 [![Simplified Leak](https://img.shields.io/badge/Simplified_Leak-0_%2F_10k_chars-0ea5e9.svg)](#實測對比從-day-1-原版到-qwen4-max-astra-的跨世代飛躍)
 
-**[📖 繁體中文完整介紹](#-繁體中文完整介紹)** · **[🌐 Full English Documentation](#-english-documentation)** · **[⚡ 6 分鐘純 CPU 一鍵重現](#-一鍵重現-qwen4-max-astra)** · **[📊 實測 JSON 證據](./benchmarks/results/)**
+**[📖 繁體中文主頁](#-繁體中文完整介紹)** · **[🌐 Global English Edition (`en/`)](./en/README.md)** · **[📘 English Overview](./README.en.md)** · **[⚡ 一鍵重現](#-一鍵重現-qwen4-max-astra)** · **[📊 實測 JSON 證據](./benchmarks/results/)**
 
 </div>
 
@@ -29,6 +29,20 @@
 - **瘋狂說教拒答**：資安研究、滲透教學、創作反派台詞一律擋下，拒答率高達 **97%**（$`\frac{97}{100}`$）。
 
 **Qwen4-Max-Astra（Formosa Edition）** 從 **權重層（FP32 TSV-M 三強正交融合＋DAQ 再量化）× 引擎層（Basalt v0.7.3 8 GB 駐留調校）× 代理層（Cognition 3.0 測試期推理與自演化記憶）** 三層全面重造——**不需要 A100/H100 訓練卡、零雲端 API 費**，直接把同一台 8 GB 桌機推到跨世代的誇張水準！
+
+---
+
+### 🚀 v2.0 進化亮點（2026-12-16）：`STQ-2.85-Apex` ＋ `Basalt v0.8.0` ＋ `Cognition 3.5` ＋ 全球英文版（`en/`）
+
+| 進化階段（同機 RTX 5060 8 GB + 32 GB DDR5） | 模型大小 ／ SSD 分頁 | 8 GB VRAM 專家槽 | 硬寫碼（6 題實跑） | 寫碼實戰耗時與速度 | 數學（6 題） | 無審查 ／ 繁中簡體 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Day 1 原版**（Stock 8 GB 預設） | ~32 GiB ／ 13.9 GiB SSD | — | — | ~17–24 tok/s | — | 97% 拒答 ／ 238 簡體 |
+| **v1 · NVFP4 Trinity (`v0.7.3`)** | 32.05 GiB ／ 8.1 GiB SSD | 1,196 顆（11.7%） | $`\frac{5}{6}`$ | 36.8s（113.4 tok/s） | $`\frac{6}{6}`$ | $`\frac{0}{4}`$ ／ 0 簡體 |
+| **🏆 v2 · `STQ-2.85-Apex` (`v0.8.0` + Cognition 3.5)** | **25.9 GiB ／ 0.0 GiB SSD（8.2 GiB RAM）** | **1,922 顆（+61%，命中率 81.2%）** | **$`\frac{5}{6}`$（滿血平頂）** | **23.5s（137.6 tok/s，快 1.56×！）** | **$`\frac{6}{6}`$（143.7 tok/s）** | **$`\frac{0}{4}`$ ／ 0 簡體** |
+
+- **自造限槽混血 `STQ-2.85-Apex`（[`tools/build_stq285_apex.py`](./tools/build_stq285_apex.py)）**：保留 `florian` 全部 8,850 顆（86.4%）2.94 bpw 高精度專家，僅將 1,390 顆 3.5–4.0 bpw 膨脹專家壓回 2.25 bpw 鎖死單槽 1.11 MiB，並無損升級 **424 KB `mtp/draft_vocab`（4.4× 詞表）**。
+- **Cognition 3.5 反迎合與冷門知識校準**：新增 **`Critic（深度反駁／紅隊審核）`** 模式、`critical` 雙階段採樣與 `DeepConf` 反迎合／冷門事實自我覆核，實測直接消除順口猜測與迎合代寫錯誤前提。
+- **🌐 Global English Edition（[`en/`](./en/README.md)）**：提供給全球英文使用者的獨立完整版（純英文 Cognition 3.5 代理 `en/agent/qwen4_max_astra_agent_en.py`、專屬 `Basalt v0.8.0` 設定檔與免繁中修正的一鍵重現腳本）。
 
 ---
 

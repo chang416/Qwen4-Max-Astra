@@ -12,7 +12,7 @@
 [![Language](https://img.shields.io/badge/Focus-Traditional_Chinese_zh--TW-e11d48.svg)](#why-qwen4-max-astra)
 [![Refusal](https://img.shields.io/badge/Refusal_Rate-0%25_Uncensored-10b981.svg)](#benchmarks)
 
-**[🇹🇼 繁體中文主頁 (README.md)](./README.md)** · **[📊 Raw Benchmark JSONs](./benchmarks/results/)**
+**[🇹🇼 繁體中文主頁 (README.md)](./README.md)** · **[🌐 Global English Edition (`en/`)](./en/README.md)** · **[📊 Raw Benchmark JSONs](./benchmarks/results/)**
 
 </div>
 
@@ -27,6 +27,14 @@ Out of the box on a consumer **8 GB GPU (RTX 5060 8 GB + 32 GB RAM)**, early loc
 4. **Overthinking & Fragile Tool Use**: Long unguided reasoning chains wasted tokens and guessed missing files/URLs.
 
 **Qwen4-Max-Astra (Formosa Edition)** upgrades all three layers simultaneously — **Pure-CPU FP32 TSV-M + DAQ Trinity Weight Surgery** × **Basalt v0.7.3 8 GB Resident Engine Tuning** × **Zero-Dependency Cognition 3.0 Test-Time Scaling Agent** — reproducible in **~6 minutes on CPU with zero training GPUs**.
+
+---
+
+## 🚀 v2.0 Upgrade (`STQ-2.85-Apex` + `Basalt v0.8.0` + `Cognition 3.5` + Global English Edition)
+
+- **Global English Edition ([`en/`](./en/README.md))**: Standalone English release with pure-English Cognition 3.5 ACP agent (`en/agent/qwen4_max_astra_agent_en.py`), Basalt v0.8.0 config (`en/configs/basalt_config.rtx5060-8gb.en.json`), and zero TW S2T / Multilingual-Fix dependencies.
+- **Capped `STQ-2.85-Apex` + 424 KB MTPv2 ([`tools/build_stq285_apex.py`](./tools/build_stq285_apex.py))**: Keeps 8,850 (86.4%) Hessian-calibrated 2.94 bpw experts and caps only the 1,390 oversized 3.5–4.0 bpw experts to 2.25 bpw (1.11 MiB/slot) — **25.9 GiB** pack, **0.0 GiB SSD**, **1,922 VRAM slots (+61% vs NVFP4)**, **137.6 tok/s coding / 143.7 tok/s math**, matching NVFP4 ($`\frac{5}{6}`$ hard coding, $`\frac{6}{6}`$ hard math, $`\frac{0}{4}`$ refusals) in **36% less wall time** (23.5s vs 36.8s).
+- **Cognition 3.5**: Adds **Anti-Sycophancy**, **`Critic` (Red-Team / Devil's Advocate) Mode**, `critical` dual-stage sampling (`0.75` / `0.28`), and `DeepConf` epistemic self-audit for everyday work & obscure niche facts.
 
 ---
 
