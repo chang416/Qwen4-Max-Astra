@@ -8,13 +8,23 @@ on:
 
 jobs:
   unit-tests:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install numpy (merger tests)
+        run: python -m pip install numpy
       - name: Run Cognition 3.0 pure-stdlib unit tests
         run: python tests/test_cognition3.py
-      - name: Syntax check weight-surgery merger
-        run: python -m py_compile tools/merge_trinity_basalt.py agent/qwen4_max_astra_agent.py
+      - name: Run HF/GGUF merger end-to-end tests
+        run: python tests/test_merge_hf.py
+      - name: Syntax check all tools
+        run: python -m py_compile tools/astra_merge_core.py tools/merge_trinity_basalt.py tools/merge_trinity_hf.py tools/fetch_loras.py agent/qwen4_max_astra_agent.py
+      - name: Pinned adapter list is well-formed
+        run: python tools/fetch_loras.py --list

@@ -39,6 +39,15 @@ import time
 from pathlib import Path
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from astra_merge_core import (  # noqa: E402
+    bf16_to_f32,
+    edge_layer_mult,
+    f32_to_bf16,
+    merge_factors_tsv,
+    parse_lora_spec,
+)
+
 HF_MAP = {
     "linear_attn.in_proj_qkv": ("attn_qkv.weight", "vrows"),
     "linear_attn.in_proj_z": ("attn_gate.weight", "zrows"),
@@ -63,18 +72,6 @@ for _L in range(18, 40):
 
 QSA_SUFFIXES = ("attn_q.weight", "attn_k.weight", "attn_v.weight", "attn_output.weight")
 GDN_GATE_SUFFIXES = ("ssm_alpha.weight", "ssm_beta.weight")
-
-
-def bf16_to_f32(raw: bytes, shape: tuple[int, ...]) -> np.ndarray:
-    u16 = np.frombuffer(raw, dtype=np.uint16).astype(np.uint32) << 16
-    return u16.view(np.float32).reshape(shape)
-
-
-def f32_to_bf16(x: np.ndarray) -> bytes:
-    u = np.ascontiguousarray(x, dtype=np.float32).view(np.uint32)
-    lsb = (u >> 16) & np.uint32(1)
-    u = u + np.uint32(0x7FFF) + lsb
-    return (u >> 16).astype(np.uint16).tobytes()
 
 
 def _match_pattern_dict(pat_dict: dict, module_key: str):
@@ -211,62 +208,6 @@ def load_gguf_factors(GR, path: Path, user_scale: float) -> dict[str, tuple[np.n
     return factors
 
 
-def thin_svd_lowrank(B: np.ndarray, A: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Exact thin SVD of M = B @ A (m x r @ r x n) in O((m+n)*r^2) via reduced QR."""
-    Qb, Rb = np.linalg.qr(B.astype(np.float64), mode="reduced")
-    Qa, Ra = np.linalg.qr(A.T.astype(np.float64), mode="reduced")
-    core = Rb @ Ra.T
-    Uc, S, Vct = np.linalg.svd(core, full_matrices=False)
-    return Qb @ Uc, S, Qa @ Vct.T
-
-
-def polar_orthogonalize(X: np.ndarray, eps: float = 1e-6) -> np.ndarray:
-    U, s, Vt = np.linalg.svd(X, full_matrices=False)
-    keep = s > (eps * max(float(s[0]), 1e-12))
-    if not np.all(keep):
-        U = U[:, keep]
-        Vt = Vt[keep, :]
-    return U @ Vt
-
-
-def merge_factors_tsv(factor_list: list[tuple[np.ndarray, np.ndarray]]) -> np.ndarray:
-    """TSV-M polar orthogonal subspace merge for K>=2 LoRAs touching one dense projection."""
-    if len(factor_list) == 1:
-        B, A = factor_list[0]
-        return (B @ A).astype(np.float32)
-    Us, Ss, Vs = [], [], []
-    for B, A in factor_list:
-        U, S, V = thin_svd_lowrank(B, A)
-        if S.size == 0 or S[0] <= 1e-12:
-            continue
-        keep = S > (1e-5 * S[0])
-        Us.append(U[:, keep])
-        Ss.append(S[keep])
-        Vs.append(V[:, keep])
-    if not Us:
-        B0, A0 = factor_list[0]
-        return np.zeros((B0.shape[0], A0.shape[1]), dtype=np.float32)
-    if len(Us) == 1:
-        return ((Us[0] * Ss[0][None, :]) @ Vs[0].T).astype(np.float32)
-    U_cat = np.concatenate(Us, axis=1)
-    V_cat = np.concatenate(Vs, axis=1)
-    S_cat = np.concatenate(Ss, axis=0)
-    m, n = U_cat.shape[0], V_cat.shape[0]
-    if U_cat.shape[1] > min(m, n):
-        out = np.zeros((m, n), dtype=np.float32)
-        for B, A in factor_list:
-            out += (B @ A).astype(np.float32)
-        return out
-    U_orth = polar_orthogonalize(U_cat)
-    V_orth = polar_orthogonalize(V_cat)
-    if min(U_orth.shape[1], V_orth.shape[1]) < S_cat.shape[0]:
-        out = np.zeros((m, n), dtype=np.float32)
-        for B, A in factor_list:
-            out += (B @ A).astype(np.float32)
-        return out
-    return ((U_orth * S_cat[None, :]) @ V_orth.T).astype(np.float32)
-
-
 def daq_i8_quantize(w0: np.ndarray, dW: np.ndarray, n_grid: int = 21, cos_weight: float = 0.05) -> tuple[np.ndarray, np.ndarray]:
     """Delta-Aware per-row symmetric int8 quantization via 21-point scale line-search."""
     w = (w0 + dW).astype(np.float32, copy=False)
@@ -331,14 +272,6 @@ def sha256_range(f, off: int, sz: int) -> bytes:
     return h.digest()
 
 
-def edge_layer_mult(layer_idx: int) -> float:
-    if layer_idx <= 5:
-        return 0.50 + 0.50 * 0.5 * (1.0 - math.cos(math.pi * layer_idx / 5.0))
-    if layer_idx >= 37:
-        return 1.0 - 0.15 * (layer_idx - 36)
-    return 1.0
-
-
 def main():
     ap = argparse.ArgumentParser(description="Qwen4-Max-Astra FP32 TSV-M + DAQ LoRA-to-Basalt Merger")
     ap.add_argument("--basalt-tools-dir", required=True, type=Path, help="Path to Basalt repo's src/tools directory")
@@ -394,16 +327,19 @@ def main():
             s0 = np.frombuffer(f.read(n * 4), dtype=np.float32)
             w0 = c0.astype(np.float32) * s0[:, None]
             c_id, s_id = C.i8_quantize(w0, "fp32")
-            assert np.array_equal(c0, c_id) and np.array_equal(s0, s_id), "Roundtrip bitwise check failed"
+            if not (np.array_equal(c0, c_id) and np.array_equal(s0, s_id)):
+                raise SystemExit(
+                    f"SELF-TEST FAIL | dense_i8 roundtrip differs on {g}. Point --base at an UNMODIFIED "
+                    "upstream pack: packs already written with --daq keep line-searched scales that the "
+                    "stock quantizer does not reproduce bit-for-bit."
+                )
             print(f"SELF-TEST PASS | TSV ok | Bitwise dense_i8 roundtrip verified on {g}")
         return
 
     assert args.out is not None
     by_tensor: dict[str, list[tuple[np.ndarray, np.ndarray]]] = {}
     for spec in args.lora:
-        p_str, _, s_str = spec.rpartition(":")
-        p = Path(p_str)
-        sc = float(s_str)
+        p, sc = parse_lora_spec(spec)
         print(f"Loading LoRA {p.name} (scale={sc})...", flush=True)
         facs = (load_gguf_factors(GR, p, sc) if p.suffix == ".gguf"
                 else load_safetensors_factors(p, sc, idx_vrows, idx_zrows, idx_vcols, idx_heads))
