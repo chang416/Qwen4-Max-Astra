@@ -14,8 +14,10 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install numpy (merger tests)
@@ -28,6 +30,16 @@ jobs:
         run: python tools/build_stq285_apex.py --self-test
       - name: Run HF/GGUF merger end-to-end tests
         run: python tests/test_merge_hf.py
+      - name: Check out Basalt tools (0.7.3 on Windows, 0.8.0 on Linux)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jesdga95/basalt
+          ref: ${{ runner.os == 'Windows' && 'fc721dec25adfb0ea7fb1dcbc2bd05c6508599af' || 'bb70ebecd4fa0a0413aceaa42922f36b3fe810b7' }}
+          path: basalt
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Merge a v2 pack and check every output byte
+        run: python tests/test_merge_basalt.py basalt/tools
       - name: Syntax check all tools and agents
         run: python -m py_compile tools/astra_merge_core.py tools/merge_trinity_basalt.py tools/merge_trinity_hf.py tools/fetch_loras.py tools/build_stq285_apex.py agent/qwen4_max_astra_agent.py en/agent/qwen4_max_astra_agent_en.py
       - name: Pinned adapter list is well-formed

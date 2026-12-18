@@ -118,7 +118,8 @@ flowchart TD
 
 #### 1. 準備基底與 3 顆純 Dense LoRA
 - 基底 `.basalt`：[`CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt`](https://huggingface.co/CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt) 的 `Swift-Qwen4-35B-A3B-Heretic-NVFP4-Multilingual-Fix.basalt`
-- 推論引擎：[Basalt v0.8.0+](https://github.com/jesdga95/basalt)（需 `src/tools` 目錄；**主顯卡必須是 Blackwell sm_120／sm_121**，其他顯卡請走 [GGUF 流程](./docs/GGUF.md)）
+- 推論引擎：[Basalt v0.8.0](https://github.com/jesdga95/basalt/tree/v0.8.0)（**主顯卡必須是 Blackwell sm_120／sm_121**，其他顯卡請走 [GGUF 流程](./docs/GGUF.md)）
+- 兩個打包步驟的 `--basalt-tools-dir` 都指向 Basalt 原始碼根目錄下的 `tools/`（內含 `model_file.py` 和 `convert/`）。v0.7.3 和 v0.8.0 的工具都能合併單檔 v2 基底。若是分卷模型，請先用 v0.8.0 的 `tools/resplit.py` 合成單檔，再用 v0.8.0 工具打包。
 - 3 顆純 Dense LoRA，一行指令下載、釘死 Hugging Face commit 並逐檔驗 SHA-256：
   ```bash
   python tools/fetch_loras.py --out ./loras
@@ -132,7 +133,7 @@ flowchart TD
 #### 2. 執行純 CPU FP32 正交合併（產出 Trinity NVFP4 主幹）
 ```bash
 python tools/merge_trinity_basalt.py \
-  --basalt-tools-dir /path/to/basalt/src/tools \
+  --basalt-tools-dir /path/to/basalt/tools \
   --base ./models/Swift-Qwen4-35B-A3B-Heretic-NVFP4-Multilingual-Fix.basalt \
   --out ./models/Qwen4-35B-Max-Astra-TW-Uncensored-NVFP4.basalt \
   --lora ./loras/fable5_adapter.safetensors:1.0 \
@@ -149,7 +150,7 @@ python tools/merge_trinity_basalt.py \
 ```bash
 # 自動下載社群 STQ 專家與 424 KB draft_vocab，組裝並對全部區塊做 SHA-256 驗證
 python tools/build_stq285_apex.py \
-  --basalt-tools-dir /path/to/basalt/src/tools \
+  --basalt-tools-dir /path/to/basalt/tools \
   --base ./models/Qwen4-35B-Max-Astra-TW-Uncensored-NVFP4.basalt \
   --out ./models/Qwen4-35B-Max-Astra-TW-Uncensored-STQ-2.85-Apex.basalt \
   --name "Qwen4-35B-Max-Astra-TW-Uncensored-STQ-2.85-Apex"

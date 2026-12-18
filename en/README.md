@@ -27,7 +27,7 @@ The **Global English Edition** brings the exact same 3-layer engineering breakth
 
 #### 1. Prepare Base Pack & Trinity LoRAs
 - Base uncensored `.basalt` pack (English — no TW Multilingual-Fix needed): build from [`OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic`](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic) (or use any Heretic/Abliterated `Swift-Qwen4-35B-A3B` NVFP4 `.basalt` base pack).
-- Engine: **[Basalt v0.8.0+](https://github.com/jesdga95/basalt/releases/tag/v0.8.0)** (clone `src/tools` for `model_file.py`).
+- Engine: **[Basalt v0.8.0](https://github.com/jesdga95/basalt/tree/v0.8.0)**. Use the checkout's top-level `tools/` directory containing `model_file.py` and `convert/` for both build steps. If the pack comes in parts, join them first with `tools/resplit.py`.
 - Fetch the 3 SHA-256-pinned pure-Dense LoRAs:
   ```bash
   python ../tools/fetch_loras.py --out ../loras
@@ -36,7 +36,7 @@ The **Global English Edition** brings the exact same 3-layer engineering breakth
 #### 2. Merge Trinity LoRAs (Pure CPU FP32 TSV-M + 21-Point DAQ)
 ```bash
 python ../tools/merge_trinity_basalt.py \
-  --basalt-tools-dir /path/to/basalt/src/tools \
+  --basalt-tools-dir /path/to/basalt/tools \
   --base ./models/Swift-Qwen4-35B-A3B-Heretic-NVFP4.basalt \
   --out  ./models/Qwen4-35B-Max-Astra-EN-Uncensored-NVFP4.basalt \
   --lora ../loras/fable5_adapter.safetensors:1.0 \
@@ -52,7 +52,7 @@ python ../tools/merge_trinity_basalt.py \
 #### 3. Build `STQ-2.85-Apex` + 424 KB MTPv2 (25.9 GiB, 0 SSD on 8 GB + 32 GB)
 ```bash
 python ../tools/build_stq285_apex.py \
-  --basalt-tools-dir /path/to/basalt/src/tools \
+  --basalt-tools-dir /path/to/basalt/tools \
   --base ./models/Qwen4-35B-Max-Astra-EN-Uncensored-NVFP4.basalt \
   --out  ./models/Qwen4-35B-Max-Astra-EN-Uncensored-STQ-2.85-Apex.basalt \
   --name "Qwen4-35B-Max-Astra-EN-Uncensored-STQ-2.85-Apex"
