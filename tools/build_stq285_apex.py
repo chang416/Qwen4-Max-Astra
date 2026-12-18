@@ -17,13 +17,13 @@ Why STQ-2.85-Apex beats both stock NVFP4 and off-the-shelf STQ packs on 8 GB GPU
 
 Usage:
   python tools/build_stq285_apex.py \\
-      --basalt-tools-dir /path/to/basalt/src/tools \\
+      --basalt-tools-dir /path/to/basalt/tools \\
       --base ./models/Qwen4-35B-Max-Astra-TW-Uncensored.basalt \\
       --out  ./models/Qwen4-35B-Max-Astra-TW-Uncensored-STQ-2.85-Apex.basalt
 
   # Or for the Global English Edition:
   python tools/build_stq285_apex.py \\
-      --basalt-tools-dir /path/to/basalt/src/tools \\
+      --basalt-tools-dir /path/to/basalt/tools \\
       --base ./models/Qwen4-35B-Max-Astra-EN-Uncensored.basalt \\
       --out  ./models/Qwen4-35B-Max-Astra-EN-Uncensored-STQ-2.85-Apex.basalt \\
       --name "Qwen4-35B-Max-Astra-EN-Uncensored-STQ-2.85-Apex"
@@ -213,7 +213,7 @@ def self_test() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build a max_blob_bytes-capped STQ-2.85-Apex .basalt pack")
-    ap.add_argument("--basalt-tools-dir", type=Path, help="Path to basalt/src/tools (contains model_file.py)")
+    ap.add_argument("--basalt-tools-dir", type=Path, help="Basalt tools directory containing model_file.py")
     ap.add_argument("--base", type=Path, help="Input NVFP4 .basalt trunk pack (TW or EN)")
     ap.add_argument("--out", type=Path, help="Output STQ-2.85-Apex .basalt path")
     ap.add_argument("--name", default="Qwen4-35B-Max-Astra-STQ-2.85-Apex", help="Pack metadata name")
@@ -236,6 +236,10 @@ def main() -> None:
     import model_file  # noqa: E402
 
     t0 = time.monotonic()
+    base_mf = model_file.ModelFile(str(args.base))
+    if len(getattr(base_mf, "parts", ())) > 1:
+        ap.error("Apex needs a single file; join the parts with Basalt tools/resplit.py first")
+
     print("[1/5] Reading remote STQ headers...", flush=True)
     cdn3, secs3 = read_remote_sections(FLORIAN_300_URL)
     cdn2, secs2 = read_remote_sections(SVPAK_225_URL)
@@ -282,7 +286,6 @@ def main() -> None:
                 out_f.write(fh.read(sz))
 
     lay_out = ("\n".join(layout_lines) + "\n").encode("utf-8")
-    base_mf = model_file.ModelFile(str(args.base))
     meta = json.loads(base_mf.read("meta").decode("utf-8"))
     avg_bpw = round(2.25 * (total_bytes / 9_216_983_040), 3)
     meta["name"] = args.name

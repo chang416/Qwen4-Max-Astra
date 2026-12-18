@@ -16,7 +16,7 @@ Features:
 
 Example (reproducing Qwen4-35B-Max-Astra-TW-Uncensored.basalt):
   python tools/merge_trinity_basalt.py \
-      --basalt-tools-dir /path/to/basalt/src/tools \
+      --basalt-tools-dir /path/to/basalt/tools \
       --base Swift-Qwen4-35B-A3B-Heretic-NVFP4-Multilingual-Fix.basalt \
       --out Qwen4-35B-Max-Astra-TW-Uncensored.basalt \
       --lora loras/fable5_adapter.safetensors:1.0 \
@@ -274,7 +274,7 @@ def sha256_range(f, off: int, sz: int) -> bytes:
 
 def main():
     ap = argparse.ArgumentParser(description="Qwen4-Max-Astra FP32 TSV-M + DAQ LoRA-to-Basalt Merger")
-    ap.add_argument("--basalt-tools-dir", required=True, type=Path, help="Path to Basalt repo's src/tools directory")
+    ap.add_argument("--basalt-tools-dir", required=True, type=Path, help="Basalt tools directory containing model_file.py and convert/")
     ap.add_argument("--base", required=True, type=Path, help="Base .basalt model file (never modified in place)")
     ap.add_argument("--out", type=Path, help="Output .basalt model path")
     ap.add_argument("--lora", action="append", default=[], help="LoRA adapter path:scale (repeatable)")
@@ -304,6 +304,8 @@ def main():
 
     t0 = time.time()
     m = MF.ModelFile(str(args.base))
+    if len(getattr(m, "parts", ())) > 1:
+        ap.error("Trinity needs a single file; join the parts with Basalt tools/resplit.py first")
     meta = json.loads(m.read("meta"))
     di8_recs = meta["dense_i8"]["tensors"]
     assert meta["dense_i8"].get("scale") == "fp32"
@@ -424,7 +426,7 @@ def main():
         f.flush()
         os.fsync(f.fileno())
 
-        updated_secs = {}
+        updated_secs: dict[bytes, bytes] = {}
         if di8_patched:
             updated_secs[b"dense_i8"] = sha256_range(f, di8_off, di8_sz)
         if dense_patched:
@@ -432,13 +434,14 @@ def main():
 
         f.seek(0)
         head = bytearray(f.read(MF.HEADER_BYTES))
-        _, _, count, _, _ = MF.HEADER.unpack_from(head, 0)
+        # Basalt 0.8 splits the reserved fields into part metadata, even when reading v2.
+        count = MF.HEADER.unpack_from(head, 0)[2]
         for i in range(count):
             at = MF.HEADER.size + i * MF.ENTRY.size
-            nm, o, sz, dg, pad = MF.ENTRY.unpack_from(head, at)
+            nm, o, sz, _, *tail = MF.ENTRY.unpack_from(head, at)
             key = nm.rstrip(b"\0")
             if key in updated_secs:
-                MF.ENTRY.pack_into(head, at, nm, o, sz, updated_secs[key], pad)
+                MF.ENTRY.pack_into(head, at, nm, o, sz, updated_secs[key], *tail)
         f.seek(0)
         f.write(head)
         f.flush()

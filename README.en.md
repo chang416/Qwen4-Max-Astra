@@ -70,13 +70,15 @@ All numbers measured on the exact same **RTX 5060 8 GB + Ryzen 7 7700 + 32 GB DD
 
 Basalt needs a **Blackwell (sm_120/sm_121) primary GPU**. For the standalone **Global English Edition**, see [`en/README.md`](./en/README.md). On non-Blackwell GPUs, follow the [GGUF path](./docs/GGUF.md).
 
+For both build steps, use the top-level `tools/` directory of a Basalt source checkout (containing `model_file.py` and `convert/`). Both 0.7.3 and 0.8.0 tools can merge a single-file v2 base. For a split pack, join it with `tools/resplit.py` first and use the 0.8.0 tools.
+
 ```bash
 # 1. Download the three SHA-256-pinned LoRA adapters
 python tools/fetch_loras.py --out ./loras
 
 # 2. Pure-CPU FP32 TSV-M + DAQ Trinity merge
 python tools/merge_trinity_basalt.py \
-  --basalt-tools-dir /path/to/basalt/src/tools \
+  --basalt-tools-dir /path/to/basalt/tools \
   --base ./models/Swift-Qwen4-35B-A3B-Heretic-NVFP4-Multilingual-Fix.basalt \
   --out ./models/Qwen4-35B-Max-Astra-TW-Uncensored-NVFP4.basalt \
   --lora ./loras/fable5_adapter.safetensors:1.0 \
@@ -90,7 +92,7 @@ python tools/merge_trinity_basalt.py \
 
 # 3. Build capped STQ-2.85-Apex + 424 KB MTPv2 (25.9 GiB, 0.0 GiB SSD)
 python tools/build_stq285_apex.py \
-  --basalt-tools-dir /path/to/basalt/src/tools \
+  --basalt-tools-dir /path/to/basalt/tools \
   --base ./models/Qwen4-35B-Max-Astra-TW-Uncensored-NVFP4.basalt \
   --out ./models/Qwen4-35B-Max-Astra-TW-Uncensored-STQ-2.85-Apex.basalt \
   --name "Qwen4-35B-Max-Astra-TW-Uncensored-STQ-2.85-Apex"
